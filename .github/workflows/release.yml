@@ -23,8 +23,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
       - name: Build launcher and in-game client
-        run: ./gradlew build
+        # Maven Central sometimes answers "429 Too Many Requests": wait and try again
+        run: ./gradlew build || (sleep 45 && ./gradlew build) || (sleep 90 && ./gradlew build)
       - name: Install NSIS
         run: sudo apt-get update -q && sudo apt-get install -y -q nsis
       - name: Get Java 21 for Windows (bundled in the installer)
