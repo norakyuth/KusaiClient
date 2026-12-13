@@ -69,6 +69,11 @@ public class KusaiMenuScreen extends Screen {
     private final Random rnd = new Random();
     private List<int[]> bolt;
     private long boltAt, nextBolt = System.currentTimeMillis() + 700;
+    private List<List<int[]>> storm;
+    private long stormAt, nextStorm = System.currentTimeMillis() + 1200;
+    private List<int[]> hoverBolt;
+    private long hoverBoltAt;
+    private Mod hoverMod;
 
     private static final int GAP = 6, ROW_H = 26, HEADER_H = 24;
 
@@ -214,6 +219,7 @@ public class KusaiMenuScreen extends Screen {
                 toggle("KusaiClient main menu", "The Kusai title screen (off = normal Minecraft)", () -> cfg.customTitleScreen, v -> cfg.customTitleScreen = v);
                 toggle("Button in pause menu", "A KusaiClient button when you press Esc", () -> cfg.pauseMenuButton, v -> cfg.pauseMenuButton = v);
                 toggle("HUD background", "A dark box behind every HUD item", () -> cfg.hudBackground, v -> cfg.hudBackground = v);
+                toggle("Thunder sound", "A rumble with the lightning in the menus", () -> cfg.thunderSound, v -> cfg.thunderSound = v);
                 button("Edit HUD", "Drag HUD items anywhere on screen", "Open", () -> client.setScreen(new HudEditorScreen(this)));
             }
             default -> {}
@@ -303,11 +309,37 @@ public class KusaiMenuScreen extends Screen {
         float pulse = 0.5f + 0.5f * (float) Math.sin(now / 650.0);
         scroll += (scrollTarget - scroll) * 0.35;
 
-        KusaiDraw.aura(ctx, px, py, pw, ph, pulse * Math.min(1f, (now - opened) / 250f));
-        KusaiDraw.box(ctx, px, py, pw, ph, 0xF00C0C0C);
-        ctx.fill(px, py + 2, px + side, py + ph - 2, 0xF0050505);
-        ctx.fill(px + side, py, px + side + 1, py + ph, 0x22FFFFFF);
-        KusaiDraw.outline(ctx, px, py, pw, ph, ((int) (40 + 50 * pulse) << 24) | 0xFFFFFF);
+        // lightning across the whole panel every few seconds, with a rumble
+        if (now >= nextStorm) {
+            int sx = cx + rnd.nextInt(Math.max(1, cw));
+            storm = KusaiDraw.storm(rnd, sx, py - 10, sx + rnd.nextInt(161) - 80, py + ph * 2 / 3 + rnd.nextInt(ph / 3));
+            stormAt = now;
+            nextStorm = now + 3500 + rnd.nextInt(5000);
+            KusaiDraw.thunder(0.4f + rnd.nextFloat() * 0.6f);
+        }
+        float sf = storm == null ? 0 : Math.max(0, 1f - (now - stormAt) / 420f);
+        // a second quick flicker, like real lightning
+        if (storm != null && now - stormAt > 90 && now - stormAt < 160) sf = Math.max(sf, 0.35f);
+        float open = Math.min(1f, (now - opened) / 250f);
+
+        KusaiDraw.glow(ctx, px + pw / 2, py + ph / 2, Math.max(pw, ph) * 3 / 4, ((int) ((50 + 40 * pulse + 80 * sf) * open) << 24) | 0xFFFFFF);
+        KusaiDraw.aura(ctx, px, py, pw, ph, Math.min(1f, (pulse + sf) * open));
+        KusaiDraw.box(ctx, px, py, pw, ph, 0xF5070707);
+        ctx.enableScissor(px + 1, py + 1, px + pw - 1, py + ph - 1);
+        KusaiDraw.auraFill(ctx, px, py, pw, ph, sf);
+        if (storm != null && sf > 0) {
+            for (List<int[]> b : storm) {
+                List<int[]> shadow = new ArrayList<>();
+                for (int[] pt : b) shadow.add(new int[]{pt[0] + 3, pt[1] + 2});
+                KusaiDraw.drawBolt(ctx, shadow, sf * 0.8f, true);
+            }
+            for (List<int[]> b : storm) KusaiDraw.drawBolt(ctx, b, sf * (b == storm.get(0) ? 0.9f : 0.55f), false);
+            ctx.fill(px, py, px + pw, py + ph, ((int) (sf * 30) << 24) | 0xFFFFFF);
+        }
+        ctx.disableScissor();
+        ctx.fill(px, py + 2, px + side, py + ph - 2, 0xB0000000);
+        ctx.fill(px + side, py, px + side + 1, py + ph, 0x30FFFFFF);
+        KusaiDraw.outline(ctx, px, py, pw, ph, ((int) (60 + 60 * pulse + 130 * sf) << 24) | 0xFFFFFF);
 
         drawSidebar(ctx, mouseX, mouseY, now);
         drawHeader(ctx, mouseX, mouseY, delta);
@@ -328,25 +360,31 @@ public class KusaiMenuScreen extends Screen {
     }
 
     private void drawSidebar(DrawContext ctx, int mx, int my, long now) {
-        int kx = px + (side - KusaiDraw.pixelWidth("K", 3)) / 2, ky = py + 10;
+        int ky = py + 6;
         if (now >= nextBolt) {
             int bx = px + side / 2 + rnd.nextInt(21) - 10;
-            bolt = KusaiDraw.bolt(rnd, bx, py + 2, bx + rnd.nextInt(17) - 8, py + 36, 4);
+            bolt = KusaiDraw.bolt(rnd, bx, py + 1, bx + rnd.nextInt(17) - 8, py + 42, 4);
             boltAt = now;
             nextBolt = now + 2500 + rnd.nextInt(4000);
         }
         float flash = bolt == null ? 0 : Math.max(0, 1f - (now - boltAt) / 350f);
         if (flash > 0) {
-            ctx.enableScissor(px, py, px + side, py + 40);
+            ctx.enableScissor(px, py, px + side, py + 44);
             KusaiDraw.drawBolt(ctx, bolt, flash, false);
             ctx.disableScissor();
         }
-        KusaiDraw.pixelText(ctx, "K", kx, ky, 3, 2);
+        int ls = 34, lx = px + (side - ls) / 2;
+        KusaiDraw.glow(ctx, lx + ls / 2, ky + ls / 2, 30, ((int) (70 + 90 * flash) << 24) | 0xFFFFFF);
+        KusaiDraw.logo(ctx, lx, ky, ls);
 
         for (Nav n : nav()) {
             boolean sel = n.page != null && (page == n.page || (page == Page.MOD && n.page == Page.MODS));
             boolean hover = in(mx, my, px + 5, n.y, side - 10, 38);
-            if (sel) KusaiDraw.box(ctx, px + 5, n.y, side - 10, 38, 0x30FFFFFF);
+            if (sel) {
+                KusaiDraw.glow(ctx, px + side / 2, n.y + 19, 30, 0x40FFFFFF);
+                KusaiDraw.box(ctx, px + 5, n.y, side - 10, 38, 0x38FFFFFF);
+                ctx.fill(px + 1, n.y + 8, px + 3, n.y + 30, 0xFFFFFFFF);
+            }
             else if (hover) KusaiDraw.box(ctx, px + 5, n.y, side - 10, 38, 0x16FFFFFF);
             int col = sel || hover ? 0xFFFFFFFF : 0xFF9A9A9A;
             KusaiDraw.icon(ctx, n.icon, px + side / 2 - 9, n.y + 4, 18, col);
@@ -427,7 +465,12 @@ public class KusaiMenuScreen extends Screen {
             boolean on = m.on.getAsBoolean();
             boolean hover = mouseInList && in(mx, my, x, y, tileW, tileH);
             int strip = 16;
-            KusaiDraw.box(ctx, x, y, tileW, tileH, hover ? 0xF0222222 : 0xF0161616);
+            KusaiDraw.box(ctx, x, y, tileW, tileH, hover ? 0xE0262626 : 0xD8141414);
+            if (on) {
+                ctx.enableScissor(x, y, x + tileW, y + tileH); // intersects with the list area
+                KusaiDraw.glow(ctx, x + tileW / 2, y + (tileH - 16) / 2, tileW * 2 / 3, 0x38FFFFFF);
+                ctx.disableScissor();
+            }
             int sc = on ? 0xFFFFFFFF : hover ? 0xFF333333 : 0xFF262626;
             ctx.fill(x, y + tileH - strip, x + tileW, y + tileH - 2, sc);
             ctx.fill(x + 1, y + tileH - 2, x + tileW - 1, y + tileH - 1, sc);
@@ -437,8 +480,18 @@ public class KusaiMenuScreen extends Screen {
             ctx.drawText(textRenderer, name, x + (tileW - nw) / 2, y + tileH - strip + 4, on ? 0xFF000000 : 0xFFDDDDDD, false);
             KusaiDraw.outline(ctx, x, y, tileW, tileH, on ? 0x90FFFFFF : hover ? 0x40FFFFFF : 0x18FFFFFF);
             int area = tileH - strip;
-            int iw = area >= 48 ? 32 : 24;
-            KusaiDraw.icon(ctx, m.icon, x + (tileW - iw) / 2, y + (area - iw) / 2 + 1, iw, on ? 0xFFFFFFFF : 0xFF8A8A8A);
+            int iw = area >= 48 ? 40 : 30;
+            KusaiDraw.tileIcon(ctx, m.icon, x + (tileW - iw) / 2, y + (area - iw) / 2 + 1, iw, on ? 0xFFFFFFFF : 0xFF7A7A7A);
+            if (hover) {
+                long now = System.currentTimeMillis();
+                if (hoverMod != m || now - hoverBoltAt > 110) {
+                    int bx = x + 8 + rnd.nextInt(Math.max(1, tileW - 16));
+                    hoverBolt = KusaiDraw.bolt(rnd, bx, y + 2, bx + rnd.nextInt(31) - 15, y + area - 2, 3);
+                    hoverBoltAt = now;
+                    hoverMod = m;
+                }
+                KusaiDraw.drawBolt(ctx, hoverBolt, 0.45f, false);
+            }
             if (m.settings != null) {
                 boolean gh = mouseInList && in(mx, my, x + tileW - 16, y + 2, 15, 15);
                 KusaiDraw.icon(ctx, Icons.GEAR, x + tileW - 14, y + 4, 11, gh ? 0xFFFFFFFF : 0xFF8A8A8A);

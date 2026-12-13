@@ -143,4 +143,77 @@ public final class KusaiDraw {
                 net.minecraft.util.Identifier.of("kusai", "textures/gui/icons/" + icon + ".png"),
                 x, y, 0, 0, size, size, 64, 64, 64, 64, color);
     }
+
+    // ---------------------------------------------------------------- textures from the launcher's look
+
+    private static net.minecraft.util.Identifier tex(String path) {
+        return net.minecraft.util.Identifier.of("kusai", "textures/gui/" + path + ".png");
+    }
+
+    private static void texture(DrawContext ctx, String path, int x, int y, int w, int h, int texW, int texH, int color) {
+        ctx.drawTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED, tex(path), x, y, 0, 0, w, h, texW, texH, texW, texH, color);
+    }
+
+    /** The KusaiClient logo: the pixel K with the lightning bolt on its black tile. */
+    public static void logo(DrawContext ctx, int x, int y, int size) {
+        texture(ctx, "logo", x, y, size, size, 128, 128, 0xFFFFFFFF);
+    }
+
+    /** The 3D pixel "KUSAI" title from the launcher, {@code w} wide. Returns its height. */
+    public static int title(DrawContext ctx, int x, int y, int w) {
+        int h = Math.round(w * 100f / 388f);
+        texture(ctx, "title", x, y, w, h, 388, 100, 0xFFFFFFFF);
+        return h;
+    }
+
+    public static int titleHeight(int w) {
+        return Math.round(w * 100f / 388f);
+    }
+
+    /** A shaded, glowing icon for a mod tile. */
+    public static void tileIcon(DrawContext ctx, String icon, int x, int y, int size, int color) {
+        texture(ctx, "tiles/" + icon, x, y, size, size, 128, 128, color);
+    }
+
+    /** A soft round light centred on (cx, cy). */
+    public static void glow(DrawContext ctx, int cx, int cy, int radius, int color) {
+        texture(ctx, "glow", cx - radius, cy - radius, radius * 2, radius * 2, 128, 128, color);
+    }
+
+    /** The launcher's aura: slow drifting lights inside a rectangle, brighter during a lightning flash. */
+    public static void auraFill(DrawContext ctx, int x, int y, int w, int h, float flash) {
+        double t = System.currentTimeMillis() / 1000.0;
+        int r = Math.max(w, h) * 2 / 3;
+        float[][] blobs = {{0.20f, 0.25f, 0.11f, 0f}, {0.80f, 0.30f, 0.08f, 1.7f}, {0.55f, 0.85f, 0.10f, 3.1f}, {0.15f, 0.80f, 0.07f, 4.4f}};
+        for (float[] b : blobs) {
+            int bx = x + (int) (w * (b[0] + 0.18 * Math.sin(t * b[2] * 2 + b[3])));
+            int by = y + (int) (h * (b[1] + 0.15 * Math.cos(t * b[2] * 2.6 + b[3])));
+            float pulse = 0.5f + 0.5f * (float) Math.sin(t * 0.8 + b[3]);
+            int a = Math.min(255, (int) (14 + 12 * pulse + 70 * flash));
+            glow(ctx, bx, by, r, (a << 24) | 0xFFFFFF);
+        }
+    }
+
+    /** A thunder rumble through Minecraft's own sound, quiet and a little different each time. */
+    public static void thunder(float strength) {
+        var c = net.minecraft.client.MinecraftClient.getInstance();
+        if (!dev.kusai.client.KusaiClient.config.thunderSound) return;
+        float pitch = 0.75f + (float) Math.random() * 0.4f;
+        c.getSoundManager().play(net.minecraft.client.sound.PositionedSoundInstance.ui(
+                net.minecraft.sound.SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, pitch, 0.18f + 0.22f * strength));
+    }
+
+    /** A bolt with branches: the main bolt plus a couple of short forks. */
+    public static List<List<int[]>> storm(Random rnd, int x1, int y1, int x2, int y2) {
+        List<List<int[]>> all = new ArrayList<>();
+        List<int[]> main = bolt(rnd, x1, y1, x2, y2, 6);
+        all.add(main);
+        int forks = 1 + rnd.nextInt(3);
+        for (int i = 0; i < forks && main.size() > 4; i++) {
+            int[] p = main.get(2 + rnd.nextInt(main.size() - 3));
+            int len = Math.max(10, Math.abs(y2 - y1) / 3);
+            all.add(bolt(rnd, p[0], p[1], p[0] + (rnd.nextBoolean() ? 1 : -1) * (len / 2 + rnd.nextInt(len)), p[1] + len, 4));
+        }
+        return all;
+    }
 }

@@ -33,6 +33,7 @@ public class KusaiConfig {
     public boolean pauseMenuButton = true;
     public boolean customTitleScreen = true;
     public boolean zoom = true;
+    public boolean thunderSound = true;
 
     public Map<String, ModuleState> modules = new LinkedHashMap<>();
     public boolean toggleSprint = false;

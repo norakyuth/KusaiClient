@@ -144,10 +144,46 @@ public final class Ui {
     }
 
     public static File choosePng(Component parent, String title) {
-        JFileChooser fc = new JFileChooser();
-        fc.setDialogTitle(tr(title));
-        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Images (PNG, JPG)", "png", "jpg", "jpeg"));
-        return fc.showOpenDialog(SwingUtilities.getWindowAncestor(parent)) == JFileChooser.APPROVE_OPTION ? fc.getSelectedFile() : null;
+        return openFile(parent, title, picturesDir(), "png", "jpg", "jpeg");
+    }
+
+    /** The computer's own Open dialog (File Explorer on Windows), for one file. Extensions limit what it shows. */
+    public static File openFile(Component parent, String title, File startDir, String... extensions) {
+        File[] f = openFiles(parent, title, startDir, false, extensions);
+        return f.length == 0 ? null : f[0];
+    }
+
+    /** The computer's own Open dialog, for one or more files. Returns an empty array when cancelled. */
+    public static File[] openFiles(Component parent, String title, File startDir, boolean multiple, String... extensions) {
+        Window w = parent == null ? null : (parent instanceof Window win ? win : SwingUtilities.getWindowAncestor(parent));
+        FileDialog d = w instanceof Dialog dlg ? new FileDialog(dlg, tr(title), FileDialog.LOAD) : new FileDialog((Frame) (w instanceof Frame fr ? fr : null), tr(title), FileDialog.LOAD);
+        d.setMultipleMode(multiple);
+        if (startDir != null && startDir.isDirectory()) d.setDirectory(startDir.getAbsolutePath());
+        if (extensions.length > 0) {
+            java.util.Set<String> ok = new java.util.HashSet<>();
+            StringBuilder pattern = new StringBuilder();
+            for (String e : extensions) {
+                ok.add(e.toLowerCase(java.util.Locale.ROOT));
+                if (pattern.length() > 0) pattern.append(';');
+                pattern.append("*.").append(e);
+            }
+            d.setFilenameFilter((dir, name) -> {
+                int dot = name.lastIndexOf('.');
+                return dot > 0 && ok.contains(name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT));
+            });
+            if (OS_WINDOWS) d.setFile(pattern.toString()); // Windows uses this as the file-type filter
+        }
+        d.setVisible(true);
+        File[] files = d.getFiles();
+        return files == null ? new File[0] : files;
+    }
+
+    private static final boolean OS_WINDOWS = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win");
+
+    /** The user's Pictures folder, or their home folder. */
+    public static File picturesDir() {
+        File pics = new File(System.getProperty("user.home"), "Pictures");
+        return pics.isDirectory() ? pics : new File(System.getProperty("user.home"));
     }
 
     public static JScrollPane scroll(Component c) {

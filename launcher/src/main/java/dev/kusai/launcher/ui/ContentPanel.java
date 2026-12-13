@@ -270,12 +270,11 @@ public class ContentPanel extends JPanel {
     private void addFile() {
         Path d = installedDir();
         if (d == null) return;
-        JFileChooser fc = new JFileChooser();
-        fc.setMultiSelectionEnabled(true);
-        if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+        File[] chosen = Ui.openFiles(this, "Add files", null, true);
+        if (chosen.length == 0) return;
         try {
             Files.createDirectories(d);
-            for (File f : fc.getSelectedFiles()) Files.copy(f.toPath(), d.resolve(f.getName()), StandardCopyOption.REPLACE_EXISTING);
+            for (File f : chosen) Files.copy(f.toPath(), d.resolve(f.getName()), StandardCopyOption.REPLACE_EXISTING);
         } catch (Exception e) { Ui.error(this, e); }
         loadInstalled();
     }

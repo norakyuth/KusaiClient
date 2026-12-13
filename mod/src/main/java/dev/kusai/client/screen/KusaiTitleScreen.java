@@ -38,7 +38,7 @@ public class KusaiTitleScreen extends Screen {
     private final List<Btn> dropdown = new ArrayList<>();
     private boolean dropdownOpen;
     private final Random rnd = new Random();
-    private List<int[]> bolt, bolt2;
+    private List<List<int[]>> storm;
     private long boltAt, nextBolt = System.currentTimeMillis() + 900;
     private final long opened = System.currentTimeMillis();
 
@@ -51,7 +51,7 @@ public class KusaiTitleScreen extends Screen {
         buttons.clear();
         dropdown.clear();
         int cw = 200, cx = (width - cw) / 2;
-        int logoH = 7 * 4 + 14;
+        int logoH = KusaiDraw.titleHeight(Math.min(200, width - 40)) + 14;
         int blockH = logoH + 12 + 24 * 3;
         int y = Math.max(40, (height - blockH) / 2 - 6) + logoH + 12;
 
@@ -96,31 +96,37 @@ public class KusaiTitleScreen extends Screen {
         long now = System.currentTimeMillis();
         float fade = Math.min(1f, (now - opened) / 400f);
 
-        // logo + lightning
-        int px = 4;
-        int lw = KusaiDraw.pixelWidth("KUSAI", px);
+        // the launcher's aura drifting over the world
+        float pulse = 0.5f + 0.5f * (float) Math.sin(now / 700.0);
+        int lw = Math.min(200, width - 40);
+        int lh = KusaiDraw.titleHeight(lw);
         int lx = (width - lw) / 2;
-        int ly = buttons.get(0).y - 12 - (7 * px + 14);
+        int ly = buttons.get(0).y - 14 - lh - 10;
+
+        // a storm: branching bolts from the top of the screen down to the title, with thunder
         if (now >= nextBolt) {
             int bx = lx + rnd.nextInt(Math.max(1, lw));
-            bolt = KusaiDraw.bolt(rnd, bx, ly - 40, bx + rnd.nextInt(41) - 20, ly + 7 * px + 6, 5);
-            bolt2 = rnd.nextBoolean() ? KusaiDraw.bolt(rnd, bx - 14, ly - 30, bx + rnd.nextInt(51) - 30, ly + 20, 4) : null;
+            storm = KusaiDraw.storm(rnd, bx + rnd.nextInt(81) - 40, -10, bx, ly + lh / 2);
             boltAt = now;
-            nextBolt = now + 2500 + rnd.nextInt(4500);
+            nextBolt = now + 3500 + rnd.nextInt(5000);
+            KusaiDraw.thunder(0.5f + rnd.nextFloat() * 0.5f);
         }
-        float flash = bolt == null ? 0 : Math.max(0, 1f - (now - boltAt) / 380f);
+        float flash = storm == null ? 0 : Math.max(0, 1f - (now - boltAt) / 420f);
+        if (storm != null && now - boltAt > 90 && now - boltAt < 160) flash = Math.max(flash, 0.35f);
+
+        KusaiDraw.auraFill(ctx, 0, 0, width, height, flash * 0.6f);
         if (flash > 0) {
-            ctx.fill(0, 0, width, height, ((int) (flash * 28) << 24) | 0xFFFFFF);
-            if (bolt2 != null) KusaiDraw.drawBolt(ctx, bolt2, flash * 0.9f, true);
-            KusaiDraw.drawBolt(ctx, bolt, flash, false);
+            ctx.fill(0, 0, width, height, ((int) (flash * 40) << 24) | 0xFFFFFF);
+            for (List<int[]> bl : storm) {
+                List<int[]> shadow = new ArrayList<>();
+                for (int[] pt : bl) shadow.add(new int[]{pt[0] + 3, pt[1] + 2});
+                KusaiDraw.drawBolt(ctx, shadow, flash * 0.8f, true);
+            }
+            for (List<int[]> bl : storm) KusaiDraw.drawBolt(ctx, bl, flash * (bl == storm.get(0) ? 1f : 0.6f), false);
         }
-        float pulse = 0.5f + 0.5f * (float) Math.sin(now / 700.0);
-        for (int i = 10; i > 0; i -= 2) {
-            int a = (int) ((4 + 10 * pulse + 30 * flash) * (1f - i / 11f) * fade);
-            ctx.fill(lx - i, ly - i, lx + lw + px + i, ly + 7 * px + px + i, (a << 24) | 0xFFFFFF);
-        }
-        KusaiDraw.pixelText(ctx, "KUSAI", lx, ly, px, px);
-        ctx.drawCenteredTextWithShadow(textRenderer, KusaiDraw.spaced("CLIENT"), width / 2, ly + 7 * px + 6, 0xFFAAAAAA);
+        KusaiDraw.glow(ctx, width / 2, ly + lh / 2, lw * 3 / 4, ((int) ((60 + 50 * pulse + 120 * flash) * fade) << 24) | 0xFFFFFF);
+        KusaiDraw.title(ctx, lx, ly, lw);
+        ctx.drawCenteredTextWithShadow(textRenderer, KusaiDraw.spaced("CLIENT"), width / 2, ly + lh + 2, 0xFFCCCCCC);
 
         for (Btn b : buttons) drawButton(ctx, b, mouseX, mouseY);
         if (dropdownOpen) {
