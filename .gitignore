@@ -6,3 +6,4 @@ out/
 .idea/
 screenshots/
 dist-extra/*.exe
+download-page/*.zip
