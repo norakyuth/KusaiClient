@@ -17,6 +17,7 @@ public class Main {
         System.setProperty("awt.useSystemAAFontSettings", "on");
         System.setProperty("flatlaf.menuBarEmbedded", "true");
         Dirs.ensure(Dirs.ROOT);
+        dev.kusai.launcher.ui.Thunder.prepare();
         // Modrinth serves most icons as WebP; make sure the WebP reader is registered even inside the single jar.
         try {
             javax.imageio.spi.IIORegistry.getDefaultInstance().registerServiceProvider(

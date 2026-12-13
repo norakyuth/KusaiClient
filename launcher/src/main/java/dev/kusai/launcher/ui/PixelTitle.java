@@ -16,7 +16,7 @@ public class PixelTitle extends JComponent {
         this.grid = PixelFont.render(text, gap);
         this.px = px;
         this.gap = gap;
-        this.lightning = withLightning ? new Lightning(1.2f, 4.0f, Math.max(0.6f, px / 6f)) : null;
+        this.lightning = withLightning ? new Lightning(1.2f, 4.0f, Math.max(0.6f, px / 6f)).onStrike(() -> Thunder.strike(0.5f + (float) Math.random() * 0.5f)) : null;
         this.margin = withLightning ? px * 3 : Math.max(2, px / 2);
         Random r = new Random(text.hashCode());
         noise = new float[grid.length][grid[0].length];

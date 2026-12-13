@@ -186,6 +186,13 @@ public class SettingsPanel extends JPanel {
         picRow.add(choose, BorderLayout.WEST);
         picRow.add(picName, BorderLayout.CENTER);
 
+        JCheckBox thunder = new JCheckBox(Ui.tr("Thunder sounds with the lightning"), Settings.get().thunderSound);
+        thunder.setOpaque(false);
+        thunder.addActionListener(e -> {
+            Settings.get().thunderSound = thunder.isSelected();
+            try { Settings.get().save(); } catch (Exception ignored) {}
+        });
+
         JPanel card = Ui.card();
         card.setLayout(new BorderLayout(0, 8));
         card.add(Ui.heading("Appearance"), BorderLayout.NORTH);
@@ -193,7 +200,8 @@ public class SettingsPanel extends JPanel {
                 .add("Language", lang)
                 .add("Background", mode)
                 .add("Picture", picRow)
-                .add("Darken picture", dim), BorderLayout.CENTER);
+                .add("Darken picture", dim)
+                .full(thunder), BorderLayout.CENTER);
         return card;
     }
 

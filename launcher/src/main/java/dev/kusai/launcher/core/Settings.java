@@ -19,6 +19,7 @@ public class Settings {
     public boolean showSnapshots = false;
     public String selectedCape = "kusai";
     public String language = "en";
+    public boolean thunderSound = true;      // thunder with the title lightning
     public String backgroundMode = "aura";    // aura | image | image_aura
     public String backgroundImage = "";       // picture or animated GIF for the launcher background
     public int backgroundDim = 45;            // how much to darken the picture, 0-90 %    // built-in id, "custom:<path>", or "none"

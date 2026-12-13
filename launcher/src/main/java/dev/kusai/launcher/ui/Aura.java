@@ -43,6 +43,8 @@ public class Aura extends JPanel {
     }
 
     /** Stop animating (e.g. while the game runs) so the launcher uses no CPU/GPU. */
+    public static boolean isPaused() { return paused; }
+
     public static void setPaused(boolean p) {
         if (p && !paused) frozenTime = time();
         paused = p;

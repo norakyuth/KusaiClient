@@ -34,11 +34,15 @@ li b{display:block}
 li span{color:var(--mute);font-size:15px}
 li::before{content:attr(data-n);position:absolute;left:18px;top:16px;width:30px;height:30px;border-radius:8px;background:#fff;color:#000;font:400 12px/30px "Press Start 2P",monospace;text-align:center}
 .alt{margin-top:28px;color:var(--mute);font-size:14px}
+#snd{position:fixed;top:14px;right:14px;z-index:2;font:600 14px Inter,sans-serif;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:0 16px;min-height:44px;animation:none;display:flex;align-items:center;gap:8px;backdrop-filter:blur(6px)}
+#snd:hover{background:rgba(255,255,255,.12)}
+#snd svg{width:18px;height:18px}
 .alt a{color:#fff}
 </style>
 </head>
 <body>
 <canvas id="aura" aria-hidden="true"></canvas>
+<button id="snd" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path id="sndWave" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" opacity=".35"/></svg><span id="sndLbl">Sound off</span></button>
 <main>
   <img src="logo.png" alt="KusaiClient logo">
   <div class="hero"><h1 id="title">KUSAI</h1><canvas id="bolts" aria-hidden="true"></canvas></div>
@@ -150,6 +154,61 @@ li::before{content:attr(data-n);position:absolute;left:18px;top:16px;width:30px;
     }
     return pts;
   }
+
+  // ---- thunder, made in code: crack + low rumble (same recipe as the app) ----
+  let ac = null, soundOn = false, lastBoom = 0;
+  const buffers = [];
+  function synth(seed) {
+    const R = 22050, secs = 2.6 + Math.random() * 1.4, n = Math.floor(R * secs);
+    const buf = ac.createBuffer(1, n, R), out = buf.getChannelData(0);
+    const bursts = Array.from({length: 3 + Math.floor(Math.random() * 4)}, () => [0.15 + Math.random() * secs * .6, .4 + Math.random() * .6]);
+    let brown = 0, l1 = 0, l2 = 0, hp = 0, hpP = 0, cl = 0, h1 = 0, p1 = 0, h2 = 0, p2 = 0, peak = 1e-6;
+    const cut = .075 + seed * .01;
+    for (let i = 0; i < n; i++) {
+      const t = i / R, w = Math.random() * 2 - 1;
+      hp = .92 * (hp + w - hpP); hpP = w; cl += .5 * (hp - cl);
+      const crack = cl * Math.exp(-t * 38) * (t < .004 ? t / .004 : 1) * .9;
+      brown = (brown + w * .02) * .998; l1 += cut * (brown - l1); l2 += cut * (l1 - l2);
+      let env = Math.min(1, t / .06) * Math.exp(-t * (1.1 + seed * .12));
+      for (const [bt, ba] of bursts) { const d = t - bt; if (d > 0) env += ba * Math.min(1, d / .08) * Math.exp(-d * 2.2) * .6; }
+      h1 = .978 * (h1 + l2 - p1); p1 = l2; h2 = .978 * (h2 + h1 - p2); p2 = h1;
+      out[i] = crack + h2 * env * 120; peak = Math.max(peak, Math.abs(out[i]));
+    }
+    const fade = Math.floor(R * .4);
+    for (let i = 0; i < n; i++) { out[i] = out[i] / peak * .9; if (i > n - fade) out[i] *= (n - i) / fade; }
+    return buf;
+  }
+  function boom(strength) {
+    if (!soundOn || !ac || document.hidden) return;
+    const now = performance.now();
+    if (now - lastBoom < 2500) return;
+    lastBoom = now;
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = buffers[Math.floor(Math.random() * buffers.length)];
+    g.gain.value = .25 + .35 * strength;
+    src.connect(g).connect(ac.destination);
+    src.start(ac.currentTime + .08 + Math.random() * .25);
+  }
+  const sndBtn = document.getElementById('snd');
+  function setSound(on, play) {
+    soundOn = on;
+    sndBtn.setAttribute('aria-pressed', on);
+    document.getElementById('sndLbl').textContent = on ? 'Sound on' : 'Sound off';
+    document.getElementById('sndWave').setAttribute('opacity', on ? '1' : '.35');
+    if (on) {
+      try {
+        if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); for (let i = 0; i < 4; i++) buffers.push(synth(i)); }
+        ac.resume();
+        if (play) { lastBoom = 0; boom(1); }
+      } catch (e) { soundOn = false; document.getElementById('sndLbl').textContent = 'No sound here'; }
+    }
+    try { localStorage.setItem('kusai-sound', on ? '1' : '0'); } catch (e) {}
+  }
+  sndBtn.addEventListener('click', () => setSound(!soundOn, true));
+  document.getElementById('dl').addEventListener('click', () => { if (!soundOn && !wantedOff) setSound(true, true); });
+  let wantedOff = false;
+  try { wantedOff = localStorage.getItem('kusai-sound') === '0'; } catch (e) {}
+
   let strike = [], strikeAt = -1e9, next = 800;
   function newStrike(t) {
     const w = bolts.width, h = bolts.height;
@@ -168,6 +227,7 @@ li::before{content:attr(data-n);position:absolute;left:18px;top:16px;width:30px;
       strike.push({main, br, dark: i % 2 === 1, wd: 1.2 + Math.random()});
     }
     strikeAt = t; next = t + 1200 + Math.random() * 2800;
+    boom(.5 + Math.random() * .5);
   }
   function path(pts) { bx.beginPath(); bx.moveTo(pts[0][0], pts[0][1]); for (const p of pts) bx.lineTo(p[0], p[1]); bx.stroke(); }
   function drawBolts(t) {

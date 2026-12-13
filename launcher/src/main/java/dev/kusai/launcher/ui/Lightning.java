@@ -13,6 +13,10 @@ public class Lightning {
     private final float scale;
     private final List<Bolt> bolts = new ArrayList<>();
     private float nextStrike, strikeTime = -10;
+    private Runnable onStrike;
+
+    /** Called on the UI thread each time a new strike begins (e.g. to play thunder). */
+    public Lightning onStrike(Runnable r) { this.onStrike = r; return this; }
 
     private record Bolt(Path2D path, List<Path2D> branches, boolean dark, float width) {}
 
@@ -39,6 +43,7 @@ public class Lightning {
             bolts.clear();
             int n = 1 + rnd.nextInt(3);
             for (int i = 0; i < n; i++) bolts.add(makeBolt(area, i % 2 == 1));
+            if (onStrike != null) onStrike.run();
         }
     }
 
