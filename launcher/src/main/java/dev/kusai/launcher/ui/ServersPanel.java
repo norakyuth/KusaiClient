@@ -244,7 +244,7 @@ public class ServersPanel extends JPanel {
                 : "background: #FFFFFF; foreground: #000000; hoverBackground: #DDDDDD; borderColor: #FFFFFF");
         int p = editing.port;
         String addr = p == 25565 ? "" : ":" + p;
-        joinInfo.setText(Ui.tr("<html><div style='width:600px'><b style='color:#FFFFFF'>How to join:</b> on this computer use <b>localhost") + addr
+        joinInfo.setText(Ui.tr("<html><div style='width:430px'><b style='color:#FFFFFF'>How to join:</b> on this computer use <b>localhost") + addr
                 + "</b> • friends on the same Wi-Fi use <b>" + ServerManager.lanAddress() + addr + "</b> • "
                 + "friends anywhere else: use a free tunnel such as <b>playit.gg</b>, or port-forward " + p + " on your router.</div></html>");
         list.repaint();
