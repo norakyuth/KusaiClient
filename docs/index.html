@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download KusaiClient</title>
+<meta name="description" content="Download page for KusaiClient, a Minecraft launcher for Windows. One big button saves the installer as a zip, with three short steps to install it. Black and white design with the pixel K logo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--ink:#fff;--mute:#9a9a9a;--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse 70% 55% at 50% 30%,#2a2a2a 0%,#0b0b0b 55%,#000 100%) fixed,#000;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+#aura{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+main{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:56px 20px 64px;text-align:center}
+.hero{position:relative;display:table;margin:0 auto}
+img{display:block;margin:0 auto}
+#bolts{position:absolute;left:-40px;top:-30px;width:calc(100% + 80px);height:calc(100% + 60px);pointer-events:none}
+h1.flash{color:#fff;text-shadow:4px 4px 0 #3a3a3a,0 0 22px #fff,0 0 60px rgba(255,255,255,.8)}
+img{width:112px;height:112px;image-rendering:pixelated;filter:drop-shadow(0 0 28px rgba(255,255,255,.35));animation:pulse 3s ease-in-out infinite}
+@keyframes pulse{50%{filter:drop-shadow(0 0 46px rgba(255,255,255,.65));transform:translateY(-4px)}}
+h1{position:relative;color:#f2f2f2;transition:color .2s,text-shadow .2s;font:400 clamp(34px,8vw,58px)/1.1 "Press Start 2P",monospace;margin:28px 0 10px;letter-spacing:2px;text-shadow:4px 4px 0 #3a3a3a,0 0 30px rgba(255,255,255,.25)}
+.sub{color:var(--mute);margin:0 0 34px}
+.btn{display:inline-block;text-decoration:none;font:700 20px Inter,sans-serif;background:#fff;color:#000;border:0;border-radius:999px;padding:18px 44px;min-height:60px;cursor:pointer;box-shadow:0 0 0 0 rgba(255,255,255,.5);animation:glow 2.4s ease-in-out infinite}
+.btn:hover{background:#e6e6e6}.btn:focus-visible{outline:3px solid #fff;outline-offset:4px}
+button:disabled{opacity:.6;cursor:default;animation:none}
+@keyframes glow{50%{box-shadow:0 0 34px 6px rgba(255,255,255,.28)}}
+@media(prefers-reduced-motion:reduce){.btn,img{animation:none}}
+.meta{color:var(--mute);font-size:14px;margin-top:14px}.meta a{color:#fff}
+#msg{min-height:24px;margin-top:14px;font-weight:600}
+ol{text-align:left;margin:44px auto 0;padding:0;list-style:none;display:grid;gap:12px;max-width:560px}
+li{border:1px solid var(--line);border-radius:14px;padding:16px 18px 16px 62px;position:relative;background:rgba(10,10,10,.72);backdrop-filter:blur(6px)}
+li b{display:block}
+li span{color:var(--mute);font-size:15px}
+li::before{content:attr(data-n);position:absolute;left:18px;top:16px;width:30px;height:30px;border-radius:8px;background:#fff;color:#000;font:400 12px/30px "Press Start 2P",monospace;text-align:center}
+.alt{margin-top:28px;color:var(--mute);font-size:14px}
+#snd{cursor:pointer;position:fixed;top:14px;right:14px;z-index:2;font:600 14px Inter,sans-serif;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:0 16px;min-height:44px;animation:none;display:flex;align-items:center;gap:8px;backdrop-filter:blur(6px)}
+#snd:hover{background:rgba(255,255,255,.12)}
+#snd svg{width:18px;height:18px}
+.alt a{color:#fff}
+</style>
+</head>
+<body>
+<canvas id="aura" aria-hidden="true"></canvas>
+<button id="snd" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path id="sndWave" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" opacity=".35"/></svg><span id="sndLbl">Sound off</span></button>
+<main>
+  <img src="logo.png" alt="KusaiClient logo">
+  <div class="hero"><h1 id="title">KUSAI</h1><canvas id="bolts" aria-hidden="true"></canvas></div>
+  <p class="sub">Minecraft client for Windows. Java is included.</p>
+  <a id="dl" class="btn" href="https://github.com/norakyuth/KusaiClient/releases/latest/download/KusaiClient-Setup.exe">Download for Windows</a>
+  <div class="meta">KusaiClient-Setup.exe · 30 MB · Java included · <a href="https://github.com/norakyuth/KusaiClient/releases/latest/download/KusaiClient.jar">.jar for Mac / Linux</a></div>
+  <div id="msg" role="status"></div>
+  <ol>
+    <li data-n="1"><b>Download</b><span>Click the button above. Chrome saves KusaiClient-Setup.exe to your Downloads folder.</span></li>
+    <li data-n="2"><b>Run the installer</b><span>Open KusaiClient-Setup.exe. If Windows says "Windows protected your PC", click More info, then Run anyway.</span></li>
+    <li data-n="3"><b>Play</b><span>Click Next, Install, Finish. Open KusaiClient from your Desktop, add a cracked account in Accounts, then press PLAY.</span></li>
+  </ol>
+  <p class="alt">All versions and source code: <a href="https://github.com/norakyuth/KusaiClient/releases">github.com/norakyuth/KusaiClient</a></p>
+</main>
+<script>
+{
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const aura = document.getElementById('aura'), ax = aura.getContext('2d');
+  const bolts = document.getElementById('bolts'), bx = bolts.getContext('2d');
+  const title = document.getElementById('title');
+  const S = 4; // aura drawn at 1/4 size and scaled up: soft and cheap
+  let W = 0, H = 0;
+  const sparks = Array.from({length: 70}, () => ({x: Math.random(), y: Math.random(), s: .3 + Math.random() * .9, r: .6 + Math.random() * 1.6, p: Math.random() * 6.28}));
+  function size() {
+    W = innerWidth; H = innerHeight;
+    aura.width = Math.ceil(W / S); aura.height = Math.ceil(H / S);
+    bolts.width = bolts.clientWidth; bolts.height = bolts.clientHeight;
+  }
+  const ro = new ResizeObserver(size); ro.observe(document.body); size();
+
+  function glow(x, y, r, a) {
+    const g = ax.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ax.fillStyle = g; ax.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  function drawAura(t) {
+    const w = aura.width, h = aura.height;
+    ax.fillStyle = '#000'; ax.fillRect(0, 0, w, h);
+    // drifting clouds of light
+    for (let i = 0; i < 5; i++) {
+      const x = w * (.5 + .38 * Math.sin(t * .00013 * (i + 1) + i * 1.7));
+      const y = h * (.35 + .3 * Math.cos(t * .00011 * (i + 2) + i));
+      glow(x, y, Math.max(w, h) * (.28 + .06 * i), .09 + .03 * Math.sin(t * .001 + i));
+    }
+    // breathing core behind the logo
+    glow(w / 2, h * .2, Math.min(w, h) * .45, .16 + .06 * Math.sin(t * .0015));
+    // ribbons
+    ax.lineWidth = 1;
+    for (let k = 0; k < 3; k++) {
+      ax.strokeStyle = `rgba(255,255,255,${.10 - k * .025})`;
+      ax.beginPath();
+      for (let x = 0; x <= w; x += 4) {
+        const y = h * (.42 + k * .12) + Math.sin(x * .02 + t * .0006 * (k + 1)) * h * .05 + Math.sin(x * .007 - t * .0004) * h * .04;
+        x ? ax.lineTo(x, y) : ax.moveTo(x, y);
+      }
+      ax.stroke();
+    }
+    // rising sparks
+    for (const p of sparks) {
+      p.y -= p.s * .00035 * 16; if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
+      const a = .35 + .35 * Math.sin(t * .003 + p.p);
+      ax.fillStyle = `rgba(255,255,255,${a})`;
+      ax.fillRect((p.x + Math.sin(t * .0005 + p.p) * .01) * w, p.y * h, p.r / S * 2, p.r / S * 2);
+    }
+    // vignette
+    const v = ax.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .3, w / 2, h / 2, Math.max(w, h) * .75);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.85)');
+    ax.fillStyle = v; ax.fillRect(0, 0, w, h);
+  }
+
+  // lightning: jagged bolts by midpoint displacement
+  function jag(x1, y1, x2, y2, rough, depth) {
+    let pts = [[x1, y1], [x2, y2]];
+    for (let d = 0; d < depth; d++, rough *= .55) {
+      const n = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [px, py] = pts[i], [qx, qy] = pts[i + 1];
+        const dx = qx - px, dy = qy - py, len = Math.hypot(dx, dy) || 1, off = (Math.random() - .5) * rough;
+        n.push(pts[i], [(px + qx) / 2 - dy / len * off, (py + qy) / 2 + dx / len * off]);
+      }
+      n.push(pts[pts.length - 1]); pts = n;
+    }
+    return pts;
+  }
+
+  // ---- thunder, made in code: crack + low rumble (same recipe as the app) ----
+  let ac = null, soundOn = false, lastBoom = 0;
+  const buffers = [];
+  function synth(seed) {
+    const R = 22050, secs = 2.6 + Math.random() * 1.4, n = Math.floor(R * secs);
+    const buf = ac.createBuffer(1, n, R), out = buf.getChannelData(0);
+    const bursts = Array.from({length: 3 + Math.floor(Math.random() * 4)}, () => [0.15 + Math.random() * secs * .6, .4 + Math.random() * .6]);
+    let brown = 0, l1 = 0, l2 = 0, hp = 0, hpP = 0, cl = 0, h1 = 0, p1 = 0, h2 = 0, p2 = 0, peak = 1e-6;
+    const cut = .075 + seed * .01;
+    for (let i = 0; i < n; i++) {
+      const t = i / R, w = Math.random() * 2 - 1;
+      hp = .92 * (hp + w - hpP); hpP = w; cl += .5 * (hp - cl);
+      const crack = cl * Math.exp(-t * 38) * (t < .004 ? t / .004 : 1) * .9;
+      brown = (brown + w * .02) * .998; l1 += cut * (brown - l1); l2 += cut * (l1 - l2);
+      let env = Math.min(1, t / .06) * Math.exp(-t * (1.1 + seed * .12));
+      for (const [bt, ba] of bursts) { const d = t - bt; if (d > 0) env += ba * Math.min(1, d / .08) * Math.exp(-d * 2.2) * .6; }
+      h1 = .978 * (h1 + l2 - p1); p1 = l2; h2 = .978 * (h2 + h1 - p2); p2 = h1;
+      out[i] = crack + h2 * env * 120; peak = Math.max(peak, Math.abs(out[i]));
+    }
+    const fade = Math.floor(R * .4);
+    for (let i = 0; i < n; i++) { out[i] = out[i] / peak * .9; if (i > n - fade) out[i] *= (n - i) / fade; }
+    return buf;
+  }
+  function boom(strength) {
+    if (!soundOn || !ac || document.hidden) return;
+    const now = performance.now();
+    if (now - lastBoom < 2500) return;
+    lastBoom = now;
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = buffers[Math.floor(Math.random() * buffers.length)];
+    g.gain.value = .25 + .35 * strength;
+    src.connect(g).connect(ac.destination);
+    src.start(ac.currentTime + .08 + Math.random() * .25);
+  }
+  const sndBtn = document.getElementById('snd');
+  function setSound(on, play) {
+    soundOn = on;
+    sndBtn.setAttribute('aria-pressed', on);
+    document.getElementById('sndLbl').textContent = on ? 'Sound on' : 'Sound off';
+    document.getElementById('sndWave').setAttribute('opacity', on ? '1' : '.35');
+    if (on) {
+      try {
+        if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); for (let i = 0; i < 4; i++) buffers.push(synth(i)); }
+        ac.resume();
+        if (play) { lastBoom = 0; boom(1); }
+      } catch (e) { soundOn = false; document.getElementById('sndLbl').textContent = 'No sound here'; }
+    }
+    try { localStorage.setItem('kusai-sound', on ? '1' : '0'); } catch (e) {}
+  }
+  sndBtn.addEventListener('click', () => setSound(!soundOn, true));
+  document.getElementById('dl').addEventListener('click', () => { if (!soundOn && !wantedOff) setSound(true, true); });
+  let wantedOff = false;
+  try { wantedOff = localStorage.getItem('kusai-sound') === '0'; } catch (e) {}
+
+  let strike = [], strikeAt = -1e9, next = 800;
+  function newStrike(t) {
+    const w = bolts.width, h = bolts.height;
+    strike = [];
+    const n = 1 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) {
+      const across = Math.random() < .5;
+      const a = across ? [0, h * Math.random()] : [w * Math.random(), 0];
+      const b = across ? [w, h * Math.random()] : [w * Math.random(), h];
+      const main = jag(a[0], a[1], b[0], b[1], Math.max(w, h) * .12, 6);
+      const br = [];
+      for (let j = 0; j < 2; j++) {
+        const s = main[Math.floor(main.length * (.3 + Math.random() * .4))];
+        br.push(jag(s[0], s[1], s[0] + (Math.random() - .5) * w * .3, s[1] + Math.random() * h * .5, w * .04, 4));
+      }
+      strike.push({main, br, dark: i % 2 === 1, wd: 1.2 + Math.random()});
+    }
+    strikeAt = t; next = t + 1200 + Math.random() * 2800;
+    boom(.5 + Math.random() * .5);
+  }
+  function path(pts) { bx.beginPath(); bx.moveTo(pts[0][0], pts[0][1]); for (const p of pts) bx.lineTo(p[0], p[1]); bx.stroke(); }
+  function drawBolts(t) {
+    bx.clearRect(0, 0, bolts.width, bolts.height);
+    if (t > next) newStrike(t);
+    const age = t - strikeAt;
+    let f = age < 0 || age > 350 ? 0 : 1 - age / 350;
+    if (age > 60 && age < 100) f *= .35; // flicker
+    title.classList.toggle('flash', f > .5);
+    if (!f) return;
+    bx.lineCap = bx.lineJoin = 'round';
+    for (const b of strike) for (const layer of [0, 1, 2]) {
+      const w = b.wd * (layer === 0 ? 7 : layer === 1 ? 3 : 1);
+      bx.strokeStyle = b.dark
+        ? (layer < 2 ? `rgba(255,255,255,${f * (layer ? .4 : .15)})` : `rgba(12,12,12,${Math.min(1, f * 1.5)})`)
+        : `rgba(255,255,255,${f * (layer === 0 ? .2 : layer === 1 ? .5 : 1)})`;
+      bx.lineWidth = w; path(b.main);
+      bx.lineWidth = w * .6; for (const br of b.br) path(br);
+    }
+  }
+
+  function frame(t) {
+    drawAura(t);
+    drawBolts(t);
+    if (!still) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
