@@ -17,6 +17,20 @@ import java.util.function.Consumer;
 public final class MicrosoftAuth {
     private MicrosoftAuth() {}
 
+    /**
+     * KusaiClient's own Azure app ID, built in so players never have to set anything up.
+     * Fill this in once the app is registered and approved by Mojang for the Minecraft API.
+     */
+    public static final String BUILT_IN_CLIENT_ID = "";
+
+    /** The app ID to use: the one typed in Settings (advanced), else the built-in one. */
+    public static String clientId() {
+        String own = dev.kusai.launcher.core.Settings.get().microsoftClientId;
+        return own != null && !own.isBlank() ? own.trim() : BUILT_IN_CLIENT_ID;
+    }
+
+    public static boolean ready() { return !clientId().isBlank(); }
+
     private static final String SCOPE = "XboxLive.signin offline_access";
     private static final String MS = "https://login.microsoftonline.com/consumers/oauth2/v2.0/";
 

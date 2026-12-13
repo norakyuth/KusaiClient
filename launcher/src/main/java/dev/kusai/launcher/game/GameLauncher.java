@@ -24,7 +24,7 @@ public final class GameLauncher {
         Settings s = Settings.get();
         if (acc == null) throw new IOException("Add an account first (Accounts tab). Cracked accounts need only a username.");
         if (acc.premium()) {
-            MicrosoftAuth.refresh(s.microsoftClientId, acc, p::status);
+            MicrosoftAuth.refresh(MicrosoftAuth.clientId(), acc, p::status);
             s.save();
         }
 

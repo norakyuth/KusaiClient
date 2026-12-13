@@ -18,7 +18,8 @@ import java.util.stream.Stream;
 public class CosmeticsPanel extends JPanel {
     private final MainFrame frame;
     private final JPanel capeGrid = new JPanel(new WrapLayout(FlowLayout.LEFT, 10, 10));
-    private final JLabel skinPreview = new JLabel();
+    private final AvatarView skinPreview = new AvatarView(170, 260);
+    private final JComboBox<AvatarView.Anim> animBox = new JComboBox<>(AvatarView.Anim.values());
     private final JLabel avatarPreview = new JLabel();
     private final JLabel accountName = new JLabel();
     private final JComboBox<String> model = new JComboBox<>(new String[]{Ui.tr("Classic (wide arms)"), Ui.tr("Slim (thin arms)")});
@@ -51,8 +52,16 @@ public class CosmeticsPanel extends JPanel {
         previews.add(avatarPreview);
         previews.add(skinPreview);
         avatarPreview.setPreferredSize(new Dimension(96, 96));
-        skinPreview.setPreferredSize(new Dimension(128, 256));
-        skinPreview.setHorizontalAlignment(SwingConstants.CENTER);
+        avatarPreview.setVerticalAlignment(SwingConstants.TOP);
+        skinPreview.setToolTipText(Ui.tr("Drag to turn your player"));
+        animBox.setSelectedItem(AvatarView.Anim.of(Settings.get().avatarAnim));
+        skinPreview.setAnim((AvatarView.Anim) animBox.getSelectedItem());
+        animBox.addActionListener(e -> {
+            AvatarView.Anim an = (AvatarView.Anim) animBox.getSelectedItem();
+            skinPreview.setAnim(an);
+            Settings.get().avatarAnim = an.name().toLowerCase();
+            Settings.get().save();
+        });
         accountName.setFont(Theme.font(Font.BOLD, 15f));
         accountName.setForeground(Theme.TEXT);
         accountName.setHorizontalAlignment(SwingConstants.CENTER);
@@ -90,6 +99,11 @@ public class CosmeticsPanel extends JPanel {
         col.setOpaque(false);
         col.add(accountName);
         col.add(model);
+        JPanel animRow = new JPanel(new BorderLayout(8, 0));
+        animRow.setOpaque(false);
+        animRow.add(Ui.muted("Animation"), BorderLayout.WEST);
+        animRow.add(animBox, BorderLayout.CENTER);
+        col.add(animRow);
         col.add(changeSkin);
         col.add(resetSkin);
         col.add(pic);
@@ -128,12 +142,10 @@ public class CosmeticsPanel extends JPanel {
         Ui.async(this, () -> {
             BufferedImage av = CosmeticsManager.avatar(a, 96);
             BufferedImage sk = a == null ? null : CosmeticsManager.skinImage(a);
-            return new BufferedImage[]{av, sk == null ? null : SkinRender.front(sk, "slim".equals(a.skinModel), 7)};
+            return new BufferedImage[]{av, sk, CosmeticsManager.selectedCapeImage()};
         }, imgs -> {
             avatarPreview.setIcon(new ImageIcon(imgs[0]));
-            skinPreview.setIcon(imgs[1] == null ? null : new ImageIcon(imgs[1]));
-            skinPreview.setText(imgs[1] == null ? "<html><center>" + Ui.tr("Default skin") + "</center></html>" : null);
-            skinPreview.setForeground(Theme.MUTED);
+            skinPreview.setLook(imgs[1], a != null && "slim".equals(a.skinModel), imgs[2]);
         });
     }
 
@@ -171,7 +183,7 @@ public class CosmeticsPanel extends JPanel {
         b.addActionListener(e -> {
             Settings.get().selectedCape = id;
             Settings.get().save();
-            buildCapes();
+            refresh();
         });
         return b;
     }
@@ -183,7 +195,7 @@ public class CosmeticsPanel extends JPanel {
             Path p = CosmeticsManager.importCape(f.toPath());
             Settings.get().selectedCape = "custom:" + p.toAbsolutePath();
             Settings.get().save();
-            buildCapes();
+            refresh();
         } catch (Exception e) {
             Ui.error(this, e);
         }
@@ -205,7 +217,7 @@ public class CosmeticsPanel extends JPanel {
                 if (r == 0) {
                     byte[] png = Files.readAllBytes(stored);
                     Ui.async(this, () -> {
-                        MicrosoftAuth.refresh(Settings.get().microsoftClientId, a, s -> {});
+                        MicrosoftAuth.refresh(MicrosoftAuth.clientId(), a, s -> {});
                         MicrosoftAuth.uploadSkin(a, png, slim);
                         return true;
                     }, ok -> {

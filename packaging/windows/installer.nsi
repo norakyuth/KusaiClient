@@ -2,7 +2,7 @@ Unicode true
 !include "MUI2.nsh"
 
 !define APP "KusaiClient"
-!define VERSION "1.0.4"
+!define VERSION "1.0.5"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP}"
 
 Name "${APP}"
@@ -13,7 +13,7 @@ RequestExecutionLevel user
 SetCompressor /SOLID lzma
 BrandingText "${APP} ${VERSION}"
 
-VIProductVersion "1.0.4.0"
+VIProductVersion "1.0.5.0"
 VIAddVersionKey "ProductName" "${APP}"
 VIAddVersionKey "FileDescription" "${APP} Setup"
 VIAddVersionKey "FileVersion" "${VERSION}"
@@ -37,7 +37,29 @@ VIAddVersionKey "LegalCopyright" "KusaiClient"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
+; Closes KusaiClient (and Minecraft started from it) if it is still running, because Windows
+; will not let Setup replace files a running program is using.
+!macro CloseKusai UN
+Function ${UN}CloseKusai
+  StrCpy $0 "$$d='$INSTDIR\runtime\'; $$p = Get-Process | Where-Object { $$_.Path -and $$_.Path.StartsWith($$d, 'OrdinalIgnoreCase') }"
+  nsExec::ExecToStack 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$0; if ($$p) { exit 3 } else { exit 0 }"'
+  Pop $1
+  Pop $2
+  StrCmp $1 "3" 0 done
+  MessageBox MB_OKCANCEL|MB_ICONINFORMATION "KusaiClient is still open (maybe Minecraft too).$\r$\n$\r$\nSetup will close it now so it can update. Click OK to continue." IDOK kill
+  Abort
+  kill:
+  nsExec::ExecToStack 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$0; $$p | Stop-Process -Force; Start-Sleep -Milliseconds 1500"'
+  Pop $1
+  Pop $2
+  done:
+FunctionEnd
+!macroend
+!insertmacro CloseKusai ""
+!insertmacro CloseKusai "un."
+
 Section "Install"
+  Call CloseKusai
   SetOutPath "$INSTDIR"
   ; replace an older copy cleanly
   RMDir /r "$INSTDIR\runtime"
@@ -63,6 +85,7 @@ Section "Install"
 SectionEnd
 
 Section "Uninstall"
+  Call un.CloseKusai
   Delete "$DESKTOP\${APP}.lnk"
   RMDir /r "$SMPROGRAMS\${APP}"
   RMDir /r "$INSTDIR\runtime"

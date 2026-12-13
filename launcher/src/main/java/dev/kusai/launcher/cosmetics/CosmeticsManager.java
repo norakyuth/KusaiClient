@@ -65,6 +65,65 @@ public final class CosmeticsManager {
         return dest;
     }
 
+    /** The texture of the cape picked in Capes &amp; Skins, or null for no cape. */
+    public static BufferedImage selectedCapeImage() {
+        try {
+            String sel = Settings.get().selectedCape;
+            if (sel == null || sel.equals("none")) return null;
+            if (sel.startsWith("custom:")) {
+                Path src = Paths.get(sel.substring(7));
+                return Files.exists(src) ? ImageIO.read(src.toFile()) : null;
+            }
+            CapeLibrary.Cape c = CapeLibrary.CAPES.get(sel);
+            return c == null ? null : CapeLibrary.texture(c);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static BufferedImage defaultSkin;
+
+    /** A plain black-and-white skin used when the account has none. */
+    public static synchronized BufferedImage defaultSkin() {
+        if (defaultSkin != null) return defaultSkin;
+        BufferedImage img = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+        int skinTone = 0xB4, hair = 0x22, shirt = 0x26, pants = 0x4E, shoe = 0x14;
+        java.util.function.BiConsumer<int[], Integer> fill = (r, v) -> {
+            g.setColor(new Color(v, v, v));
+            g.fillRect(r[0], r[1], r[2], r[3]);
+        };
+        // head: skin, hair on top, back and upper sides
+        fill.accept(new int[]{0, 0, 32, 16}, skinTone);
+        fill.accept(new int[]{8, 0, 8, 8}, hair);
+        fill.accept(new int[]{0, 8, 8, 3}, hair);
+        fill.accept(new int[]{16, 8, 8, 3}, hair);
+        fill.accept(new int[]{24, 8, 8, 8}, hair);
+        fill.accept(new int[]{8, 8, 8, 2}, hair);
+        fill.accept(new int[]{9, 12, 2, 1}, 0xF4);
+        fill.accept(new int[]{10, 12, 1, 1}, 0x0A);
+        fill.accept(new int[]{13, 12, 2, 1}, 0xF4);
+        fill.accept(new int[]{13, 12, 1, 1}, 0x0A);
+        fill.accept(new int[]{11, 14, 2, 1}, 0x6A);
+        // body
+        fill.accept(new int[]{16, 16, 24, 16}, shirt);
+        fill.accept(new int[]{20, 20, 8, 1}, 0x3A);
+        // arms: sleeve then hand
+        for (int[] a : new int[][]{{40, 16}, {32, 48}}) {
+            fill.accept(new int[]{a[0], a[1], 16, 16}, skinTone);
+            fill.accept(new int[]{a[0], a[1] + 4, 16, 5}, shirt);
+            fill.accept(new int[]{a[0] + 4, a[1], 4, 4}, shirt);
+        }
+        // legs: trousers then shoes
+        for (int[] l : new int[][]{{0, 16}, {16, 48}}) {
+            fill.accept(new int[]{l[0], l[1], 16, 16}, pants);
+            fill.accept(new int[]{l[0], l[1] + 13, 16, 3}, shoe);
+            fill.accept(new int[]{l[0] + 8, l[1], 4, 4}, shoe);
+        }
+        g.dispose();
+        return defaultSkin = img;
+    }
+
     public static BufferedImage skinImage(Account acc) {
         try {
             if (acc.localSkin != null && Files.exists(Paths.get(acc.localSkin))) {

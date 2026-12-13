@@ -94,8 +94,8 @@ public class AccountsPanel extends JPanel {
     }
 
     private void addPremium() {
-        String clientId = Settings.get().microsoftClientId;
-        if (clientId == null || clientId.isBlank()) {
+        String clientId = MicrosoftAuth.clientId();
+        if (clientId.isBlank()) {
             int r = JOptionPane.showConfirmDialog(this, Ui.tr("Premium login needs a one-time setup: a free Microsoft app ID.\nOpen Settings to set it up now?"),
                     "Premium login", JOptionPane.YES_NO_OPTION);
             if (r == JOptionPane.YES_OPTION) frame.show("settings");
@@ -134,10 +134,15 @@ public class AccountsPanel extends JPanel {
                     code.setText(dc.userCode());
                     status.setText(Ui.tr("Waiting for you to sign in…"));
                     copyOpen.setEnabled(true);
-                    copyOpen.addActionListener(e -> {
+                    Runnable go = () -> {
                         Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(dc.userCode()), null);
                         Ui.browse(dc.verificationUri());
-                    });
+                    };
+                    copyOpen.setText(Ui.tr("Open sign-in page again"));
+                    copyOpen.addActionListener(e -> go.run());
+                    // Like other clients: copy the code and open the Microsoft page straight away.
+                    go.run();
+                    status.setText(Ui.tr("Code copied. Paste it in the browser, then sign in with your Microsoft account."));
                 });
                 Account a = MicrosoftAuth.pollAndLogin(clientId, dc, s -> SwingUtilities.invokeLater(() -> status.setText(s)));
                 SwingUtilities.invokeLater(() -> {

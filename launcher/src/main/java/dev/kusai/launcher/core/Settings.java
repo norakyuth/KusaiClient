@@ -18,6 +18,7 @@ public class Settings {
     public boolean closeOnLaunch = false;
     public boolean showSnapshots = false;
     public String selectedCape = "kusai";
+    public String avatarAnim = "idle";        // launcher 3D avatar animation
     public String language = "en";
     public boolean thunderSound = true;      // thunder with the title lightning
     public String backgroundMode = "aura";    // aura | image | image_aura

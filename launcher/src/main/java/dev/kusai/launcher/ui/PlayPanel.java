@@ -14,6 +14,7 @@ public class PlayPanel extends JPanel {
     private final JComboBox<Instance> profileBox = new JComboBox<>();
     private final JComboBox<Account> accountBox = new JComboBox<>();
     private final JLabel avatar = new JLabel();
+    private final AvatarView avatar3d = new AvatarView(230, 250);
     private final JButton playButton = new AuraButton(Ui.tr("PLAY"));
     private final JProgressBar bar = new JProgressBar(0, 1000);
     private final JLabel status = new JLabel(Ui.tr("Ready"));
@@ -56,7 +57,16 @@ public class PlayPanel extends JPanel {
             comp.setAlignmentX(LEFT_ALIGNMENT);
             hero.add(comp);
         }
-        add(hero, BorderLayout.NORTH);
+        JPanel heroRow = new JPanel(new BorderLayout());
+        heroRow.setOpaque(false);
+        heroRow.add(hero, BorderLayout.CENTER);
+                avatar3d.setOnClick(() -> frame.show("cosmetics"), "Click to customise");
+        JPanel avWrap = new JPanel(new BorderLayout());
+        avWrap.setOpaque(false);
+        avWrap.setBorder(new EmptyBorder(12, 0, 0, 36));
+        avWrap.add(avatar3d);
+        heroRow.add(avWrap, BorderLayout.EAST);
+        add(heroRow, BorderLayout.NORTH);
 
         // Launch bar
         JPanel launch = Ui.card();
@@ -177,6 +187,9 @@ public class PlayPanel extends JPanel {
     private void updateAvatar() {
         Account a = (Account) accountBox.getSelectedItem();
         Ui.async(this, () -> CosmeticsManager.avatar(a, 48), img -> avatar.setIcon(new ImageIcon(img)));
+        avatar3d.setAnim(AvatarView.Anim.of(Settings.get().avatarAnim));
+        Ui.async(this, () -> new java.awt.image.BufferedImage[]{a == null ? null : CosmeticsManager.skinImage(a), CosmeticsManager.selectedCapeImage()},
+                imgs -> avatar3d.setLook(imgs[0], a != null && "slim".equals(a.skinModel), imgs[1]));
     }
 
     private void updateInfo() {
