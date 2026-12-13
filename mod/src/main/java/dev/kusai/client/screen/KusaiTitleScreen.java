@@ -58,7 +58,7 @@ public class KusaiTitleScreen extends Screen {
         super(Text.translatable("narrator.screen.title"));
     }
 
-    private int logoWidth() { return Math.min(130, width - 40); }
+    private int logoWidth() { return Math.min(92, width - 40); }
 
     @Override
     protected void init() {

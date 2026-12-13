@@ -40,13 +40,13 @@ public class PlayPanel extends JPanel {
         JPanel t1 = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         t1.setOpaque(false);
         t1.setBorder(new EmptyBorder(0, 4, 0, 0));
-        PixelTitle big = new PixelTitle("KUSAI", 13, 1, true);
+        PixelTitle big = new PixelTitle("KUSAI", 9, 1, true);
         t1.add(big);
         JPanel clientCol = new JPanel();
         clientCol.setOpaque(false);
         clientCol.setLayout(new BoxLayout(clientCol, BoxLayout.Y_AXIS));
-        clientCol.add(Box.createVerticalStrut(13 * 3 + 13 * 7 - 5 * 7 - 2));
-        clientCol.add(new PixelTitle("CLIENT", 5, 1, false));
+        clientCol.add(Box.createVerticalStrut(9 * 3 + 9 * 7 - 4 * 7 - 2));
+        clientCol.add(new PixelTitle("CLIENT", 4, 1, false));
         t1.add(clientCol);
         t1.setMaximumSize(new Dimension(Integer.MAX_VALUE, big.getPreferredSize().height));
         JLabel t2 = new JLabel(Ui.tr("Smooth. Fast. Yours.  HUD, zoom, capes and FPS boost built in."));
