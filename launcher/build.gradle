@@ -1,0 +1,33 @@
+plugins { id 'java'; id 'application' }
+version = project.client_version
+repositories { mavenCentral() }
+dependencies {
+    implementation 'com.google.code.gson:gson:2.11.0'
+    implementation 'com.formdev:flatlaf:3.6.1'
+}
+java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+tasks.withType(JavaCompile).configureEach { it.options.release = 21; it.options.encoding = 'UTF-8' }
+application { mainClass = 'dev.aurora.launcher.Main' }
+
+// Bundle the in-game client mod inside the launcher.
+evaluationDependsOn(':mod')
+processResources {
+    dependsOn ':mod:remapJar'
+    from(project(':mod').tasks.named('remapJar').flatMap { it.archiveFile }) {
+        into 'bundled'
+        rename { 'aurora-mod.jar' }
+    }
+}
+
+// Single runnable jar with all dependencies.
+tasks.register('fatJar', Jar) {
+    archiveFileName = 'AuroraLauncher.jar'
+    destinationDirectory = rootProject.layout.buildDirectory.dir('dist')
+    manifest { attributes 'Main-Class': 'dev.aurora.launcher.Main' }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from sourceSets.main.output
+    dependsOn configurations.runtimeClasspath
+    from { configurations.runtimeClasspath.findAll { it.name.endsWith('jar') }.collect { zipTree(it) } }
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'module-info.class', 'META-INF/versions/*/module-info.class'
+}
+build.dependsOn fatJar

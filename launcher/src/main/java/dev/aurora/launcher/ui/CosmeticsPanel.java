@@ -1,0 +1,316 @@
+package dev.aurora.launcher.ui;
+
+import dev.aurora.launcher.auth.MicrosoftAuth;
+import dev.aurora.launcher.core.*;
+import dev.aurora.launcher.cosmetics.CapeLibrary;
+import dev.aurora.launcher.cosmetics.CosmeticsManager;
+
+import javax.imageio.ImageIO;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.nio.file.*;
+import java.util.stream.Stream;
+
+/** Free capes, skins and the launcher profile picture. */
+public class CosmeticsPanel extends JPanel {
+    private final MainFrame frame;
+    private final JPanel capeGrid = new JPanel(new WrapLayout(FlowLayout.LEFT, 10, 10));
+    private final JLabel skinPreview = new JLabel();
+    private final JLabel avatarPreview = new JLabel();
+    private final JLabel accountName = new JLabel();
+    private final JComboBox<String> model = new JComboBox<>(new String[]{"Classic (wide arms)", "Slim (thin arms)"});
+    private boolean refreshing;
+
+    public CosmeticsPanel(MainFrame frame) {
+        super(new BorderLayout());
+        this.frame = frame;
+        JPanel page = Ui.page("Capes & Skins", "Free capes and custom skins. Capes show on your own screen in Aurora (Minecraft " + Settings.CLIENT_MC_VERSION + ").");
+        add(page);
+
+        JPanel capes = Ui.card();
+        capes.setLayout(new BorderLayout(0, 10));
+        JPanel capeHead = new JPanel(new BorderLayout());
+        capeHead.setOpaque(false);
+        capeHead.add(Ui.heading("Capes"), BorderLayout.WEST);
+        JButton upload = Ui.button("Upload your own cape…", "plus");
+        upload.addActionListener(e -> uploadCape());
+        capeHead.add(upload, BorderLayout.EAST);
+        capes.add(capeHead, BorderLayout.NORTH);
+        capeGrid.setOpaque(false);
+        capes.add(Ui.scroll(capeGrid), BorderLayout.CENTER);
+
+        JPanel skin = Ui.card();
+        skin.setLayout(new BorderLayout(0, 10));
+        skin.setPreferredSize(new Dimension(330, 0));
+        skin.add(Ui.heading("Skin & avatar"), BorderLayout.NORTH);
+        JPanel previews = new JPanel(new FlowLayout(FlowLayout.CENTER, 16, 0));
+        previews.setOpaque(false);
+        previews.add(avatarPreview);
+        previews.add(skinPreview);
+        avatarPreview.setPreferredSize(new Dimension(96, 96));
+        skinPreview.setPreferredSize(new Dimension(128, 256));
+        skinPreview.setHorizontalAlignment(SwingConstants.CENTER);
+        accountName.setFont(Theme.font(Font.BOLD, 15f));
+        accountName.setForeground(Theme.TEXT);
+        accountName.setHorizontalAlignment(SwingConstants.CENTER);
+
+        JButton changeSkin = Ui.primary("Change skin…", null);
+        changeSkin.addActionListener(e -> changeSkin());
+        JButton resetSkin = Ui.button("Use default / account skin", null);
+        resetSkin.addActionListener(e -> {
+            Account a = Settings.get().account();
+            if (a == null) return;
+            a.localSkin = null;
+            Settings.get().save();
+            refresh();
+        });
+        JButton pic = Ui.button("Change profile picture…", null);
+        pic.addActionListener(e -> changePicture());
+        JButton removePic = Ui.button("Remove profile picture", null);
+        removePic.addActionListener(e -> {
+            Account a = Settings.get().account();
+            if (a == null) return;
+            a.avatarImage = null;
+            Settings.get().save();
+            refresh();
+        });
+        model.addActionListener(e -> {
+            if (refreshing) return;
+            Account a = Settings.get().account();
+            if (a == null) return;
+            a.skinModel = model.getSelectedIndex() == 1 ? "slim" : "classic";
+            Settings.get().save();
+            refresh();
+        });
+
+        JPanel col = new JPanel(new GridLayout(0, 1, 0, 8));
+        col.setOpaque(false);
+        col.add(accountName);
+        col.add(model);
+        col.add(changeSkin);
+        col.add(resetSkin);
+        col.add(pic);
+        col.add(removePic);
+        JPanel skinBody = new JPanel();
+        skinBody.setLayout(new BoxLayout(skinBody, BoxLayout.Y_AXIS));
+        skinBody.setOpaque(false);
+        JLabel note = Ui.para("Premium: you can upload the skin to your real Minecraft account, so everyone sees it. "
+                + "Cracked: the skin shows on your own screen in Aurora.", 215);
+        for (JComponent comp : new JComponent[]{previews, (JComponent) Box.createVerticalStrut(14), col, (JComponent) Box.createVerticalStrut(14), note}) {
+            comp.setAlignmentX(LEFT_ALIGNMENT);
+            skinBody.add(comp);
+        }
+        previews.setMaximumSize(new Dimension(Integer.MAX_VALUE, previews.getPreferredSize().height));
+        col.setMaximumSize(new Dimension(Integer.MAX_VALUE, col.getPreferredSize().height));
+        JPanel skinWrap = new JPanel(new BorderLayout());
+        skinWrap.setOpaque(false);
+        skinWrap.add(skinBody, BorderLayout.NORTH);
+        skin.add(skinWrap, BorderLayout.CENTER);
+
+        JPanel body = new JPanel(new BorderLayout(16, 0));
+        body.setOpaque(false);
+        body.add(capes, BorderLayout.CENTER);
+        body.add(skin, BorderLayout.EAST);
+        page.add(body, BorderLayout.CENTER);
+    }
+
+    public void refresh() {
+        refreshing = true;
+        buildCapes();
+        Account a = Settings.get().account();
+        accountName.setText(a == null ? "No account yet" : a.username);
+        model.setSelectedIndex(a != null && "slim".equals(a.skinModel) ? 1 : 0);
+        model.setEnabled(a != null);
+        refreshing = false;
+        Ui.async(this, () -> {
+            BufferedImage av = CosmeticsManager.avatar(a, 96);
+            BufferedImage sk = a == null ? null : CosmeticsManager.skinImage(a);
+            return new BufferedImage[]{av, sk == null ? null : SkinRender.front(sk, "slim".equals(a.skinModel), 7)};
+        }, imgs -> {
+            avatarPreview.setIcon(new ImageIcon(imgs[0]));
+            skinPreview.setIcon(imgs[1] == null ? null : new ImageIcon(imgs[1]));
+            skinPreview.setText(imgs[1] == null ? "<html><center>Default<br>skin</center></html>" : null);
+            skinPreview.setForeground(Theme.MUTED);
+        });
+    }
+
+    private void buildCapes() {
+        capeGrid.removeAll();
+        String sel = Settings.get().selectedCape;
+        capeGrid.add(tile("none", "No cape", null, "none".equals(sel)));
+        for (CapeLibrary.Cape c : CapeLibrary.CAPES.values()) {
+            capeGrid.add(tile(c.id(), c.name(), CapeLibrary.preview(c, 60), c.id().equals(sel)));
+        }
+        if (Files.isDirectory(Dirs.capes())) {
+            try (Stream<Path> s = Files.list(Dirs.capes())) {
+                int n = 1;
+                for (Path p : s.filter(f -> f.toString().endsWith(".png")).sorted().toList()) {
+                    BufferedImage img = ImageIO.read(p.toFile());
+                    if (img == null) continue;
+                    String id = "custom:" + p.toAbsolutePath();
+                    capeGrid.add(tile(id, "My cape " + n++, CapeLibrary.previewCustom(img, 60), id.equals(sel)));
+                }
+            } catch (Exception ignored) {}
+        }
+        capeGrid.revalidate();
+        capeGrid.repaint();
+    }
+
+    private JComponent tile(String id, String name, BufferedImage img, boolean selected) {
+        JToggleButton b = new JToggleButton(name, img == null ? Icons.of("stop", 40, Theme.BORDER) : new ImageIcon(img));
+        b.setSelected(selected);
+        b.setVerticalTextPosition(SwingConstants.BOTTOM);
+        b.setHorizontalTextPosition(SwingConstants.CENTER);
+        b.setPreferredSize(new Dimension(112, 150));
+        b.setFocusPainted(false);
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        if (selected) b.setBorder(BorderFactory.createLineBorder(Theme.ACCENT, 2, true));
+        b.addActionListener(e -> {
+            Settings.get().selectedCape = id;
+            Settings.get().save();
+            buildCapes();
+        });
+        return b;
+    }
+
+    private void uploadCape() {
+        File f = Ui.choosePng(this, "Choose a cape image (Minecraft cape layout, e.g. 64x32)");
+        if (f == null) return;
+        try {
+            Path p = CosmeticsManager.importCape(f.toPath());
+            Settings.get().selectedCape = "custom:" + p.toAbsolutePath();
+            Settings.get().save();
+            buildCapes();
+        } catch (Exception e) {
+            Ui.error(this, e);
+        }
+    }
+
+    private void changeSkin() {
+        Account a = Settings.get().account();
+        if (a == null) { Ui.info(this, "Add an account first."); frame.show("accounts"); return; }
+        File f = Ui.choosePng(this, "Choose a skin (64x64 PNG)");
+        if (f == null) return;
+        try {
+            Path stored = CosmeticsManager.importSkin(a, f.toPath());
+            boolean slim = model.getSelectedIndex() == 1;
+            if (a.premium()) {
+                Object[] opts = {"Upload to my Minecraft account", "Only in Aurora", "Cancel"};
+                int r = JOptionPane.showOptionDialog(this, "Upload this skin to your real Minecraft account?\nEveryone on every server will see it.",
+                        "Change skin", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, opts, opts[0]);
+                if (r == 2 || r < 0) return;
+                if (r == 0) {
+                    byte[] png = Files.readAllBytes(stored);
+                    Ui.async(this, () -> {
+                        MicrosoftAuth.refresh(Settings.get().microsoftClientId, a, s -> {});
+                        MicrosoftAuth.uploadSkin(a, png, slim);
+                        return true;
+                    }, ok -> {
+                        a.localSkin = null;
+                        Settings.get().save();
+                        Ui.info(this, "Skin uploaded. It can take a minute to show everywhere.");
+                        refresh();
+                    });
+                    return;
+                }
+            }
+            a.localSkin = stored.toAbsolutePath().toString();
+            a.skinModel = slim ? "slim" : "classic";
+            Settings.get().save();
+            refresh();
+        } catch (Exception e) {
+            Ui.error(this, e);
+        }
+    }
+
+    private void changePicture() {
+        Account a = Settings.get().account();
+        if (a == null) { Ui.info(this, "Add an account first."); return; }
+        File f = Ui.choosePng(this, "Choose a profile picture");
+        if (f == null) return;
+        try {
+            Path dest = Dirs.ensure(Dirs.ROOT.resolve("avatars")).resolve(Instance.safeName(a.username) + "-" + System.currentTimeMillis() + ".png");
+            BufferedImage img = ImageIO.read(f);
+            if (img == null) throw new Exception("That file is not an image.");
+            ImageIO.write(img, "png", dest.toFile());
+            a.avatarImage = dest.toAbsolutePath().toString();
+            Settings.get().save();
+            refresh();
+        } catch (Exception e) {
+            Ui.error(this, e);
+        }
+    }
+
+    /** Draws the front of a Minecraft skin as a flat figure. */
+    static final class SkinRender {
+        static BufferedImage front(BufferedImage skin, boolean slim, int s) {
+            boolean modern = skin.getHeight() == 64;
+            int arm = slim ? 3 : 4;
+            BufferedImage out = new BufferedImage((8 + 2 * arm) * s, 32 * s, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = out.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            int ox = arm * s;
+            part(g, skin, 8, 8, 8, 8, ox, 0, s, false);            // head
+            part(g, skin, 40, 8, 8, 8, ox, 0, s, false);           // hat
+            part(g, skin, 20, 20, 8, 12, ox, 8 * s, s, false);     // body
+            part(g, skin, 44, 20, arm, 12, 0, 8 * s, s, false);    // right arm (viewer's left)
+            part(g, skin, 4, 20, 4, 12, ox, 20 * s, s, false);     // right leg
+            if (modern) {
+                part(g, skin, 36, 52, arm, 12, ox + 8 * s, 8 * s, s, false);
+                part(g, skin, 20, 52, 4, 12, ox + 4 * s, 20 * s, s, false);
+                part(g, skin, 20, 36, 8, 12, ox, 8 * s, s, false);  // jacket
+                part(g, skin, 44, 36, arm, 12, 0, 8 * s, s, false);
+                part(g, skin, 52, 52, arm, 12, ox + 8 * s, 8 * s, s, false);
+                part(g, skin, 4, 36, 4, 12, ox, 20 * s, s, false);
+                part(g, skin, 4, 52, 4, 12, ox + 4 * s, 20 * s, s, false);
+            } else {
+                part(g, skin, 44, 20, arm, 12, ox + 8 * s, 8 * s, s, true);
+                part(g, skin, 4, 20, 4, 12, ox + 4 * s, 20 * s, s, true);
+            }
+            g.dispose();
+            return out;
+        }
+
+        private static void part(Graphics2D g, BufferedImage skin, int u, int v, int w, int h, int x, int y, int s, boolean mirror) {
+            if (u + w > skin.getWidth() || v + h > skin.getHeight()) return;
+            if (mirror) g.drawImage(skin, x + w * s, y, x, y + h * s, u, v, u + w, v + h, null);
+            else g.drawImage(skin, x, y, x + w * s, y + h * s, u, v, u + w, v + h, null);
+        }
+    }
+
+    /** FlowLayout that wraps its rows inside a scroll pane. */
+    static class WrapLayout extends FlowLayout {
+        WrapLayout(int align, int h, int v) { super(align, h, v); }
+
+        @Override public Dimension preferredLayoutSize(Container target) { return size(target); }
+        @Override public Dimension minimumLayoutSize(Container target) { return size(target); }
+
+        private Dimension size(Container target) {
+            synchronized (target.getTreeLock()) {
+                int width = target.getWidth();
+                Container sp = SwingUtilities.getAncestorOfClass(JScrollPane.class, target);
+                if (sp != null) width = ((JScrollPane) sp).getViewport().getWidth();
+                if (width <= 0) width = 600;
+                Insets in = target.getInsets();
+                int max = width - in.left - in.right - getHgap() * 2;
+                int rowW = 0, rowH = 0, total = in.top + in.bottom + getVgap();
+                for (Component c : target.getComponents()) {
+                    if (!c.isVisible()) continue;
+                    Dimension d = c.getPreferredSize();
+                    if (rowW + d.width > max && rowW > 0) {
+                        total += rowH + getVgap();
+                        rowW = 0;
+                        rowH = 0;
+                    }
+                    rowW += d.width + getHgap();
+                    rowH = Math.max(rowH, d.height);
+                }
+                total += rowH + getVgap();
+                return new Dimension(width, total);
+            }
+        }
+    }
+}

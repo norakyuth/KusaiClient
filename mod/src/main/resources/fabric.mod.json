@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "aurora",
+  "version": "${version}",
+  "name": "Aurora Client",
+  "description": "Aurora Client in-game features: HUD, zoom, fullbright, toggle sprint and cosmetics.",
+  "authors": ["Aurora"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.aurora.client.AuroraClient"] },
+  "mixins": ["aurora.mixins.json"],
+  "depends": { "fabricloader": ">=0.18.0", "minecraft": "~1.21.11", "fabric-api": "*", "java": ">=21" }
+}

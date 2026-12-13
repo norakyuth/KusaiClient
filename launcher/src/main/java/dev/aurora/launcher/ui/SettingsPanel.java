@@ -1,0 +1,141 @@
+package dev.aurora.launcher.ui;
+
+import dev.aurora.launcher.core.Dirs;
+import dev.aurora.launcher.core.Settings;
+
+import javax.swing.*;
+import java.awt.*;
+
+public class SettingsPanel extends JPanel {
+    private final JSlider ram;
+    private final JLabel ramLabel = new JLabel();
+    private final JTextField javaPath = new JTextField();
+    private final JTextField jvmArgs = new JTextField();
+    private final JCheckBox minimize = new JCheckBox("Minimize the launcher while playing");
+    private final JTextField clientId = new JTextField();
+    private final JPasswordField cfKey = new JPasswordField();
+
+    public SettingsPanel(MainFrame frame) {
+        super(new BorderLayout());
+        JPanel page = Ui.page("Settings", null);
+        add(page);
+        Settings s = Settings.get();
+
+        long totalMb = totalMemoryMb();
+        int max = (int) Math.max(4096, Math.min(32768, totalMb - 1024));
+        ram = new JSlider(1024, max, Math.min(s.ramMb, max));
+        ram.setMajorTickSpacing(1024);
+        ram.setSnapToTicks(false);
+        ram.addChangeListener(e -> ramLabel.setText(String.format("%.1f GB", ram.getValue() / 1024.0)));
+        ramLabel.setText(String.format("%.1f GB", ram.getValue() / 1024.0));
+        JPanel ramRow = new JPanel(new BorderLayout(10, 0));
+        ramRow.setOpaque(false);
+        ramRow.add(ram);
+        ramRow.add(ramLabel, BorderLayout.EAST);
+
+        javaPath.setText(s.javaPath);
+        javaPath.putClientProperty("JTextField.placeholderText", "Automatic (recommended): the right Java is downloaded for each version");
+        JButton browse = Ui.button("Browse…", null);
+        browse.addActionListener(e -> {
+            JFileChooser fc = new JFileChooser();
+            if (fc.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) javaPath.setText(fc.getSelectedFile().getAbsolutePath());
+        });
+        JPanel javaRow = new JPanel(new BorderLayout(8, 0));
+        javaRow.setOpaque(false);
+        javaRow.add(javaPath);
+        javaRow.add(browse, BorderLayout.EAST);
+        jvmArgs.setText(s.extraJvmArgs);
+        minimize.setSelected(s.closeOnLaunch);
+
+        JPanel game = Ui.card();
+        game.setLayout(new BorderLayout(0, 8));
+        game.add(Ui.heading("Game"), BorderLayout.NORTH);
+        game.add(new Ui.Form()
+                .add("Memory (RAM)", ramRow)
+                .full(Ui.para("4 GB is plenty for most players. Give modpacks 6-8 GB. Too much RAM can cause stutters. Your computer has "
+                        + String.format("%.0f GB", totalMb / 1024.0) + ".", 640))
+                .add("Java", javaRow)
+                .add("Extra JVM arguments", jvmArgs)
+                .full(minimize), BorderLayout.CENTER);
+
+        clientId.setText(s.microsoftClientId);
+        clientId.putClientProperty("JTextField.placeholderText", "Application (client) ID, e.g. 00000000-0000-0000-0000-000000000000");
+        JButton azure = Ui.button("Open Azure portal", null);
+        azure.addActionListener(e -> Ui.browse("https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"));
+        JButton review = Ui.button("Request Minecraft API access", null);
+        review.addActionListener(e -> Ui.browse("https://aka.ms/mce-reviewappid"));
+        JPanel msBtns = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        msBtns.setOpaque(false);
+        msBtns.add(azure);
+        msBtns.add(review);
+        JPanel ms = Ui.card();
+        ms.setLayout(new BorderLayout(0, 8));
+        ms.add(Ui.heading("Microsoft login (premium accounts), one-time setup"), BorderLayout.NORTH);
+        ms.add(new Ui.Form()
+                .full(Ui.para("Every launcher needs its own Microsoft app ID to sign in premium accounts. It's free:<br>"
+                        + "1. In the Azure portal, click <b>New registration</b>, name it (e.g. Aurora Client) and choose "
+                        + "<b>Personal Microsoft accounts only</b>.<br>"
+                        + "2. Open <b>Authentication</b>, turn on <b>Allow public client flows</b>, and save.<br>"
+                        + "3. Copy the <b>Application (client) ID</b> and paste it below.<br>"
+                        + "4. Submit it with <b>Request Minecraft API access</b>. Mojang must approve it before premium login works; it usually takes a few days. "
+                        + "Cracked accounts work right away.", 640))
+                .full(msBtns)
+                .add("Client ID", clientId), BorderLayout.CENTER);
+
+        cfKey.setText(s.curseforgeApiKey);
+        JButton cfLink = Ui.button("Get a free key", null);
+        cfLink.addActionListener(e -> Ui.browse("https://console.curseforge.com/"));
+        JPanel cfRow = new JPanel(new BorderLayout(8, 0));
+        cfRow.setOpaque(false);
+        cfRow.add(cfKey);
+        cfRow.add(cfLink, BorderLayout.EAST);
+        JPanel cf = Ui.card();
+        cf.setLayout(new BorderLayout(0, 8));
+        cf.add(Ui.heading("CurseForge"), BorderLayout.NORTH);
+        cf.add(new Ui.Form()
+                .full(Ui.para("Modrinth works without setup. To also browse CurseForge, create a free API key at console.curseforge.com and paste it here.", 640))
+                .add("API key", cfRow), BorderLayout.CENTER);
+
+        JButton save = Ui.primary("Save settings", null);
+        save.addActionListener(e -> {
+            s.ramMb = ram.getValue();
+            s.javaPath = javaPath.getText().trim();
+            s.extraJvmArgs = jvmArgs.getText().trim();
+            s.closeOnLaunch = minimize.isSelected();
+            s.microsoftClientId = clientId.getText().trim();
+            s.curseforgeApiKey = new String(cfKey.getPassword()).trim();
+            s.save();
+            Ui.info(this, "Settings saved.");
+        });
+        JButton data = Ui.button("Open data folder", "folder");
+        data.addActionListener(e -> Ui.open(Dirs.ROOT.toFile()));
+        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        bottom.setOpaque(false);
+        bottom.add(data);
+        bottom.add(save);
+
+        JPanel col = new JPanel();
+        col.setLayout(new BoxLayout(col, BoxLayout.Y_AXIS));
+        col.setOpaque(false);
+        for (JComponent c : new JComponent[]{game, ms, cf}) {
+            c.setAlignmentX(LEFT_ALIGNMENT);
+            col.add(c);
+            col.add(Box.createVerticalStrut(14));
+        }
+        bottom.setAlignmentX(LEFT_ALIGNMENT);
+        col.add(bottom);
+        JPanel wrap = new JPanel(new BorderLayout());
+        wrap.setOpaque(false);
+        wrap.add(col, BorderLayout.NORTH);
+        page.add(Ui.scroll(wrap), BorderLayout.CENTER);
+    }
+
+    private static long totalMemoryMb() {
+        try {
+            var os = (com.sun.management.OperatingSystemMXBean) java.lang.management.ManagementFactory.getOperatingSystemMXBean();
+            return os.getTotalMemorySize() / (1024 * 1024);
+        } catch (Throwable t) {
+            return 8192;
+        }
+    }
+}
