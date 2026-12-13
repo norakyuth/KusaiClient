@@ -156,6 +156,7 @@ public final class Ui {
         s.getViewport().setOpaque(false);
         s.setOpaque(false);
         s.getVerticalScrollBar().setUnitIncrement(16);
+        if (c instanceof JList<?>) s.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         return s;
     }
 
