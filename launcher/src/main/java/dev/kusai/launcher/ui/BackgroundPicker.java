@@ -1,0 +1,321 @@
+package dev.kusai.launcher.ui;
+
+import dev.kusai.launcher.core.Dirs;
+import dev.kusai.launcher.core.Settings;
+
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.Iterator;
+import java.util.Properties;
+import java.util.stream.Stream;
+
+/**
+ * Settings → Background: shows the chosen picture or video with its details (size, resolution, type, length),
+ * lets you pick a new one with a preview first, or remove it.
+ */
+public class BackgroundPicker extends JPanel {
+    private final Runnable changed;
+    private final JLabel thumb = new JLabel("", SwingConstants.CENTER);
+    private final JLabel name = new JLabel(), details = new JLabel();
+    private final JButton choose = Ui.button("Choose picture or video…", "folder");
+    private final JButton remove = Ui.button("Remove", "trash");
+
+    /** What a file is, for showing to the player. */
+    public record Facts(BufferedImage preview, String name, String type, int width, int height, long bytes, double seconds) {
+        String text() {
+            StringBuilder b = new StringBuilder();
+            b.append(type);
+            if (width > 0) b.append("  •  ").append(width).append(" × ").append(height);
+            if (seconds > 0) b.append("  •  ").append(time(seconds));
+            if (bytes > 0) b.append("  •  ").append(size(bytes));
+            return b.toString();
+        }
+    }
+
+    public BackgroundPicker(Runnable changed) {
+        super(new BorderLayout(14, 0));
+        this.changed = changed;
+        setOpaque(false);
+        thumb.setPreferredSize(new Dimension(176, 99));
+        thumb.setOpaque(true);
+        thumb.setBackground(new Color(0x101010));
+        thumb.setForeground(Theme.MUTED);
+        thumb.setBorder(BorderFactory.createLineBorder(Theme.BORDER));
+        add(thumb, BorderLayout.WEST);
+
+        name.setForeground(Theme.TEXT);
+        name.setFont(Theme.font(Font.BOLD, 13f));
+        details.setForeground(Theme.MUTED);
+        JLabel hint = Ui.muted("PNG, JPG, GIF  •  MP4 or MOV video up to 2 minutes");
+        hint.setFont(Theme.font(Font.PLAIN, 11f));
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        buttons.setOpaque(false);
+        buttons.add(choose);
+        buttons.add(remove);
+        JPanel text = new JPanel(new GridLayout(4, 1, 0, 2));
+        text.setOpaque(false);
+        text.add(name);
+        text.add(details);
+        text.add(hint);
+        text.add(buttons);
+        add(text, BorderLayout.CENTER);
+
+        choose.addActionListener(e -> choose());
+        remove.addActionListener(e -> {
+            Settings s = Settings.get();
+            delete(s.backgroundImage);
+            s.backgroundImage = null;
+            s.backgroundMode = "aura";
+            save();
+            refresh();
+            changed.run();
+        });
+        refresh();
+    }
+
+    /** Opens the file picker, as if the button were pressed. */
+    public void openChooser() { choose(); }
+
+    public void refresh() {
+        String path = Settings.get().backgroundImage;
+        boolean has = path != null && !path.isBlank() && new File(path).exists();
+        remove.setVisible(has);
+        if (!has) {
+            thumb.setIcon(null);
+            thumb.setText(Ui.tr("No picture"));
+            name.setText(Ui.tr("No picture chosen"));
+            details.setText(Ui.tr("The animated aura is used"));
+            return;
+        }
+        thumb.setText(Ui.tr("Loading…"));
+        thumb.setIcon(null);
+        Ui.async(this, () -> factsOfSaved(new File(path)), f -> {
+            thumb.setText("");
+            thumb.setIcon(f.preview() == null ? null : new ImageIcon(cover(f.preview(), 176, 99)));
+            name.setText(f.name());
+            details.setText(f.text());
+        }, () -> { thumb.setText("?"); name.setText(new File(path).getName()); details.setText(""); });
+    }
+
+    private void choose() {
+        File f = Ui.openFile(this, "Choose a background picture or video", Ui.picturesDir(), "png", "jpg", "jpeg", "gif", "mp4", "mov", "m4v");
+        if (f == null) return;
+        Window owner = SwingUtilities.getWindowAncestor(this);
+        JDialog wait = waitDialog(owner, Ui.tr("Reading ") + f.getName() + "…");
+        Ui.async(this, () -> factsOfFile(f), facts -> {
+            wait.dispose();
+            if (facts.seconds() > VideoBackground.MAX_SECONDS + 0.5) {
+                Ui.info(this, Ui.tr("This video is ") + time(facts.seconds()) + Ui.tr(" long. Videos can be up to 2 minutes — please cut it shorter and try again."));
+                return;
+            }
+            if (!confirm(facts)) return;
+            use(f, facts);
+        }, wait::dispose);
+        wait.setVisible(true);
+    }
+
+    /** A big preview with the details, and "Use it" / "Cancel". */
+    private boolean confirm(Facts f) {
+        JPanel p = new JPanel(new BorderLayout(0, 12));
+        JLabel big = new JLabel();
+        big.setHorizontalAlignment(SwingConstants.CENTER);
+        if (f.preview() != null) big.setIcon(new ImageIcon(fit(f.preview(), 560, 315)));
+        big.setOpaque(true);
+        big.setBackground(Color.BLACK);
+        big.setPreferredSize(new Dimension(560, 315));
+        p.add(big, BorderLayout.CENTER);
+        JPanel info = new JPanel(new GridLayout(0, 2, 16, 4));
+        row(info, "Name", f.name());
+        row(info, "Type", f.type());
+        if (f.width() > 0) row(info, "Resolution", f.width() + " × " + f.height() + "  (" + quality(f.width(), f.height()) + ")");
+        if (f.seconds() > 0) row(info, "Length", time(f.seconds()));
+        row(info, "File size", size(f.bytes()));
+        p.add(info, BorderLayout.SOUTH);
+        Object[] opts = {Ui.tr("Use as background"), Ui.tr("Cancel")};
+        return JOptionPane.showOptionDialog(this, p, Ui.tr("Background preview"), JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
+                null, opts, opts[0]) == 0;
+    }
+
+    private static void row(JPanel p, String k, String v) {
+        JLabel a = new JLabel(Ui.tr(k));
+        a.setForeground(Theme.MUTED);
+        JLabel b = new JLabel(v);
+        b.setForeground(Theme.TEXT);
+        p.add(a);
+        p.add(b);
+    }
+
+    private void use(File f, Facts facts) {
+        Settings s = Settings.get();
+        Path dir = Dirs.ensure(Dirs.ROOT.resolve("backgrounds"));
+        String id = System.currentTimeMillis() + "-" + f.getName().replaceAll("[^A-Za-z0-9._-]", "_");
+        if (!VideoBackground.isVideo(f)) {
+            try {
+                Path dest = dir.resolve(id);
+                Files.copy(f.toPath(), dest);
+                swap(dest);
+            } catch (Exception ex) { Ui.error(this, ex); }
+            return;
+        }
+        // Videos are turned into small pictures once, with a progress bar.
+        Window owner = SwingUtilities.getWindowAncestor(this);
+        JDialog d = new JDialog(owner, Ui.tr("Preparing video"), Dialog.ModalityType.APPLICATION_MODAL);
+        JProgressBar bar = new JProgressBar(0, 1000);
+        JLabel l = new JLabel(Ui.tr("Getting your video ready… this happens only once."));
+        JPanel p = new JPanel(new BorderLayout(0, 10));
+        p.setBorder(new EmptyBorder(16, 18, 16, 18));
+        p.add(l, BorderLayout.NORTH);
+        p.add(bar, BorderLayout.CENTER);
+        d.setContentPane(p);
+        d.setSize(420, 120);
+        d.setLocationRelativeTo(owner);
+        d.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        Path dest = dir.resolve(id + ".video");
+        VideoBackground.Info info = new VideoBackground.Info(facts.seconds(), facts.width(), facts.height());
+        Ui.async(this, () -> {
+            try {
+                VideoBackground.convert(f, dest, info, x -> SwingUtilities.invokeLater(() -> bar.setValue((int) (x * 1000))));
+            } catch (Exception e) {
+                delete(dest.toString());
+                throw e;
+            }
+            return dest;
+        }, done -> { d.dispose(); swap(done); }, d::dispose);
+        d.setVisible(true);
+    }
+
+    private void swap(Path newPath) {
+        Settings s = Settings.get();
+        delete(s.backgroundImage);
+        s.backgroundImage = newPath.toAbsolutePath().toString();
+        if ("aura".equals(s.backgroundMode)) s.backgroundMode = "image_aura";
+        save();
+        refresh();
+        changed.run();
+    }
+
+    private static void save() {
+        try { Settings.get().save(); } catch (Exception ignored) {}
+    }
+
+    private static JDialog waitDialog(Window owner, String text) {
+        JDialog d = new JDialog(owner, "KusaiClient", Dialog.ModalityType.APPLICATION_MODAL);
+        JLabel l = new JLabel(text);
+        l.setBorder(new EmptyBorder(18, 22, 18, 22));
+        d.setContentPane(l);
+        d.pack();
+        d.setLocationRelativeTo(owner);
+        return d;
+    }
+
+    // ------------------------------------------------------------------ facts
+
+    static Facts factsOfFile(File f) throws Exception {
+        if (VideoBackground.isVideo(f)) {
+            VideoBackground.Info i = VideoBackground.probe(f);
+            BufferedImage first = i.seconds() > VideoBackground.MAX_SECONDS + 0.5 ? null : VideoBackground.firstFrame(f);
+            int w = i.width() > 0 ? i.width() : first == null ? 0 : first.getWidth();
+            int h = i.height() > 0 ? i.height() : first == null ? 0 : first.getHeight();
+            return new Facts(first, f.getName(), ext(f) + " video", w, h, f.length(), i.seconds());
+        }
+        int[] wh = imageSize(f);
+        BufferedImage img = ImageIO.read(f);
+        if (img == null) throw new java.io.IOException("This picture can't be opened. Use PNG, JPG or GIF.");
+        String type = ext(f).equals("GIF") ? "GIF animation" : ext(f) + " picture";
+        return new Facts(img, f.getName(), type, wh[0] > 0 ? wh[0] : img.getWidth(), wh[1] > 0 ? wh[1] : img.getHeight(), f.length(), 0);
+    }
+
+    /** Facts about the copy KusaiClient keeps (a picture file or a converted video folder). */
+    static Facts factsOfSaved(File f) throws Exception {
+        if (f.isDirectory()) {
+            Properties p = VideoBackground.info(f.toPath());
+            if (p == null) throw new java.io.IOException("Not a video");
+            BufferedImage first = ImageIO.read(f.toPath().resolve("00000.jpg").toFile());
+            String src = p.getProperty("source", f.getName());
+            return new Facts(first, src, ext(new File(src)) + " video", Integer.parseInt(p.getProperty("width", "0")),
+                    Integer.parseInt(p.getProperty("height", "0")), Long.parseLong(p.getProperty("bytes", "0")),
+                    Double.parseDouble(p.getProperty("seconds", "0")));
+        }
+        Facts x = factsOfFile(f);
+        return new Facts(x.preview(), f.getName().replaceFirst("^\\d+-", ""), x.type(), x.width(), x.height(), x.bytes(), 0);
+    }
+
+    private static int[] imageSize(File f) {
+        try (ImageInputStream in = ImageIO.createImageInputStream(f)) {
+            Iterator<ImageReader> it = ImageIO.getImageReaders(in);
+            if (it.hasNext()) {
+                ImageReader r = it.next();
+                r.setInput(in);
+                int[] wh = {r.getWidth(0), r.getHeight(0)};
+                r.dispose();
+                return wh;
+            }
+        } catch (Exception ignored) {}
+        return new int[]{0, 0};
+    }
+
+    private static String ext(File f) {
+        String n = f.getName();
+        int i = n.lastIndexOf('.');
+        String e = i < 0 ? "" : n.substring(i + 1).toUpperCase();
+        return e.equals("JPEG") ? "JPG" : e;
+    }
+
+    static String size(long b) {
+        if (b >= 1024L * 1024) return String.format("%.1f MB", b / 1024.0 / 1024);
+        if (b >= 1024) return String.format("%.0f KB", b / 1024.0);
+        return b + " B";
+    }
+
+    static String time(double s) {
+        int t = (int) Math.round(s);
+        return t / 60 + ":" + String.format("%02d", t % 60);
+    }
+
+    private static String quality(int w, int h) {
+        int m = Math.min(w, h);
+        if (m >= 2160) return "4K";
+        if (m >= 1440) return "2K";
+        if (m >= 1080) return "Full HD";
+        if (m >= 720) return "HD";
+        return Ui.tr("small — may look blurry");
+    }
+
+    private static Image fit(BufferedImage img, int w, int h) {
+        double s = Math.min((double) w / img.getWidth(), (double) h / img.getHeight());
+        return img.getScaledInstance(Math.max(1, (int) (img.getWidth() * s)), Math.max(1, (int) (img.getHeight() * s)), Image.SCALE_SMOOTH);
+    }
+
+    private static Image cover(BufferedImage img, int w, int h) {
+        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = out.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        double s = Math.max((double) w / img.getWidth(), (double) h / img.getHeight());
+        int dw = (int) Math.ceil(img.getWidth() * s), dh = (int) Math.ceil(img.getHeight() * s);
+        g.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh, null);
+        g.dispose();
+        return out;
+    }
+
+    /** Deletes a background KusaiClient copied earlier (never the player's own original file). */
+    static void delete(String path) {
+        if (path == null || path.isBlank()) return;
+        try {
+            Path p = Path.of(path).toAbsolutePath().normalize();
+            Path dir = Dirs.ROOT.resolve("backgrounds").toAbsolutePath().normalize();
+            if (!p.startsWith(dir) || p.equals(dir)) return;
+            if (Files.isDirectory(p)) {
+                try (Stream<Path> w = Files.walk(p)) { w.sorted(Comparator.reverseOrder()).forEach(x -> x.toFile().delete()); }
+            } else Files.deleteIfExists(p);
+        } catch (Exception ignored) {}
+    }
+}

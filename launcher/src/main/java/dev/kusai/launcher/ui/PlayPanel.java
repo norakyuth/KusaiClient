@@ -183,9 +183,11 @@ public class PlayPanel extends JPanel {
         Instance i = (Instance) profileBox.getSelectedItem();
         if (i == null) { info.setText(Ui.tr("")); return; }
         boolean full = i.fabric() && Settings.CLIENT_MC_VERSION.equals(i.mcVersion);
-        String features = full ? "Kusai HUD, zoom, capes" + (i.performancePack ? " + FPS boost pack" : "")
-                : i.fabric() ? (i.performancePack ? "FPS boost pack (Kusai HUD and capes need " + Settings.CLIENT_MC_VERSION + ")" : "Kusai HUD and capes need " + Settings.CLIENT_MC_VERSION)
-                : "Vanilla: no mods (choose Fabric for the FPS boost pack)";
+        String need = "<font color='#FF8080'>KusaiClient main menu, HUD and capes only work on Fabric " + Settings.CLIENT_MC_VERSION
+                + " — pick the \"Kusai " + Settings.CLIENT_MC_VERSION + "\" profile</font>";
+        String features = full ? "KusaiClient main menu, mods menu (Right Shift), HUD, zoom, capes" + (i.performancePack ? " + FPS boost pack" : "")
+                : i.fabric() ? (i.performancePack ? "FPS boost pack<br>" : "") + need
+                : "Vanilla, no mods<br>" + need;
         info.setText(Ui.tr("<html>Minecraft <b>") + i.mcVersion + "</b> • " + (i.fabric() ? "Fabric" : "Vanilla") + " • " + features + "</html>");
     }
 

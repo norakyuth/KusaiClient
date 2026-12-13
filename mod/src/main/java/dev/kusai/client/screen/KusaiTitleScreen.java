@@ -71,6 +71,11 @@ public class KusaiTitleScreen extends Screen {
         buttons.add(new Btn(8, 8, 20, 20, null, BOLT, () -> client.setScreen(new KusaiMenuScreen(this, 2)), false));
         buttons.add(new Btn(32, 8, 20, 20, null, BRUSH, () -> client.setScreen(new KusaiMenuScreen(this, 3)), false));
         buttons.add(new Btn(56, 8, 20, 20, null, HUD, () -> client.setScreen(new HudEditorScreen(this)), false));
+        buttons.add(new Btn(80, 8, 20, 20, null, "camera", () -> {
+            java.io.File shots = new java.io.File(client.runDirectory, "screenshots");
+            shots.mkdirs();
+            net.minecraft.util.Util.getOperatingSystem().open(shots);
+        }, false));
 
         // top right: player, modules, settings, more
         int rx = width - 8 - 20;

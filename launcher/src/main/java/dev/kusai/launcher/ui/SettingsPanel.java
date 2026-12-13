@@ -151,56 +151,22 @@ public class SettingsPanel extends JPanel {
         });
 
         String[] modeIds = {"aura", "image_aura", "image"};
-        JComboBox<String> mode = new JComboBox<>(new String[]{Ui.tr("Animated aura"), Ui.tr("My picture + aura"), Ui.tr("My picture only")});
+        JComboBox<String> mode = new JComboBox<>(new String[]{Ui.tr("Animated aura"), Ui.tr("My picture/video + aura"), Ui.tr("My picture/video only")});
         mode.setSelectedIndex(Math.max(0, java.util.Arrays.asList(modeIds).indexOf(s.backgroundMode)));
-        JLabel picName = Ui.muted(s.backgroundImage == null || s.backgroundImage.isBlank() ? "No picture chosen" : new java.io.File(s.backgroundImage).getName());
-        JButton choose = Ui.button("Choose picture or GIF\u2026", "folder");
-        JButton remove = Ui.button("Remove", "trash");
+        BackgroundPicker picker = new BackgroundPicker(() -> {
+            mode.setSelectedIndex(Math.max(0, java.util.Arrays.asList(modeIds).indexOf(s.backgroundMode)));
+            frame.repaint();
+        });
         JSlider dim = new JSlider(0, 90, s.backgroundDim);
         dim.addChangeListener(e -> { s.backgroundDim = dim.getValue(); frame.repaint(); if (!dim.getValueIsAdjusting()) s.save(); });
         mode.addActionListener(e -> {
-            s.backgroundMode = modeIds[mode.getSelectedIndex()];
-            if (!s.backgroundMode.equals("aura") && (s.backgroundImage == null || s.backgroundImage.isBlank())) choose.doClick();
+            String m = modeIds[mode.getSelectedIndex()];
+            if (m.equals(s.backgroundMode)) return;
+            s.backgroundMode = m;
             s.save();
+            if (!m.equals("aura") && (s.backgroundImage == null || s.backgroundImage.isBlank())) picker.openChooser();
             frame.repaint();
         });
-        choose.addActionListener(e -> {
-            java.io.File f = Ui.openFile(this, "Choose a background picture", Ui.picturesDir(), "png", "jpg", "jpeg", "gif");
-            if (f == null) return;
-            try {
-                removeOldBackground(s.backgroundImage);
-                java.nio.file.Path dest = dev.kusai.launcher.core.Dirs.ensure(dev.kusai.launcher.core.Dirs.ROOT.resolve("backgrounds")).resolve(System.currentTimeMillis() + "-" + f.getName());
-                java.nio.file.Files.copy(f.toPath(), dest);
-                s.backgroundImage = dest.toAbsolutePath().toString();
-                if (s.backgroundMode.equals("aura")) { s.backgroundMode = "image_aura"; mode.setSelectedIndex(1); }
-                s.save();
-                picName.setText(f.getName());
-                remove.setVisible(true);
-                frame.repaint();
-            } catch (Exception ex) {
-                Ui.error(this, ex);
-            }
-        });
-        remove.setVisible(s.backgroundImage != null && !s.backgroundImage.isBlank());
-        remove.setToolTipText(Ui.tr("Remove"));
-        remove.addActionListener(e -> {
-            removeOldBackground(s.backgroundImage);
-            s.backgroundImage = null;
-            s.backgroundMode = "aura";
-            mode.setSelectedIndex(0);
-            s.save();
-            picName.setText(Ui.tr("No picture chosen"));
-            remove.setVisible(false);
-            frame.repaint();
-        });
-        JPanel picButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-        picButtons.setOpaque(false);
-        picButtons.add(choose);
-        picButtons.add(remove);
-        JPanel picRow = new JPanel(new BorderLayout(10, 0));
-        picRow.setOpaque(false);
-        picRow.add(picButtons, BorderLayout.WEST);
-        picRow.add(picName, BorderLayout.CENTER);
 
         JCheckBox thunder = new JCheckBox(Ui.tr("Thunder sounds with the lightning"), Settings.get().thunderSound);
         thunder.setOpaque(false);
@@ -215,7 +181,7 @@ public class SettingsPanel extends JPanel {
         card.add(new Ui.Form()
                 .add("Language", lang)
                 .add("Background", mode)
-                .add("Picture", picRow)
+                .add("Picture / video", picker)
                 .add("Darken picture", dim)
                 .full(thunder), BorderLayout.CENTER);
         return card;
@@ -228,15 +194,5 @@ public class SettingsPanel extends JPanel {
         } catch (Throwable t) {
             return 8192;
         }
-    }
-
-    /** Deletes a background KusaiClient copied earlier (never the player's own original file). */
-    private static void removeOldBackground(String path) {
-        if (path == null || path.isBlank()) return;
-        try {
-            java.nio.file.Path p = java.nio.file.Paths.get(path).toAbsolutePath().normalize();
-            java.nio.file.Path dir = dev.kusai.launcher.core.Dirs.ROOT.resolve("backgrounds").toAbsolutePath().normalize();
-            if (p.startsWith(dir)) java.nio.file.Files.deleteIfExists(p);
-        } catch (Exception ignored) {}
     }
 }

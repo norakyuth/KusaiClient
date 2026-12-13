@@ -159,14 +159,33 @@ public class Aura extends JPanel {
     private BufferedImage bgScaled;
     private boolean bgAnimated;
 
+    private VideoBackground.Player video;
+
+    /** Draws the current picture of a video background, covering the window. */
+    private boolean drawVideo(Graphics2D g, int w, int h) {
+        java.awt.image.BufferedImage img = video.frame(null);
+        if (img == null) { g.setColor(Color.BLACK); g.fillRect(0, 0, w, h); return true; }
+        double scale = Math.max((double) w / img.getWidth(), (double) h / img.getHeight());
+        int dw = (int) Math.ceil(img.getWidth() * scale), dh = (int) Math.ceil(img.getHeight() * scale);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh, null);
+        return true;
+    }
+
     private boolean drawBackground(Graphics2D g, String path, int w, int h) {
         if (path == null || path.isBlank()) return false;
         if (!path.equals(bgPath)) {
             bgPath = path;
             bgScaled = null;
             bgImage = null;
+            video = null;
             try {
                 java.io.File f = new java.io.File(path);
+                if (f.isDirectory()) {
+                    java.util.Properties vp = VideoBackground.info(f.toPath());
+                    if (vp != null) video = new VideoBackground.Player(f.toPath(), vp);
+                    return video != null && drawVideo(g, w, h);
+                }
                 if (!f.isFile()) return false;
                 bgAnimated = path.toLowerCase().endsWith(".gif");
                 bgImage = bgAnimated ? Toolkit.getDefaultToolkit().createImage(path) : javax.imageio.ImageIO.read(f);
@@ -174,6 +193,7 @@ public class Aura extends JPanel {
                 bgImage = null;
             }
         }
+        if (video != null) return drawVideo(g, w, h);
         if (bgImage == null) return false;
         int iw = bgImage.getWidth(this), ih = bgImage.getHeight(this);
         if (iw <= 0 || ih <= 0) return false;
