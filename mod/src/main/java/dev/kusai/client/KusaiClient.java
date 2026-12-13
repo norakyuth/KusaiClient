@@ -32,7 +32,8 @@ public class KusaiClient implements ClientModInitializer {
     public static KusaiConfig config;
     public static HudManager hud;
 
-    private static KeyBinding menuKey, zoomKey, sprintKey, fullbrightKey;
+    private static KeyBinding menuKey, zoomKey, sprintKey, fullbrightKey, sneakKey, perspectiveKey;
+    private static net.minecraft.client.option.Perspective savedPerspective;
     private static boolean zooming;
     private static boolean savedSmoothCamera;
     private static boolean sprintToggled;
@@ -54,6 +55,8 @@ public class KusaiClient implements ClientModInitializer {
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kusai.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, category));
         sprintKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kusai.sprint", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_V, category));
         fullbrightKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kusai.fullbright", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_G, category));
+        sneakKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kusai.sneak", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, category));
+        perspectiveKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kusai.perspective", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F4, category));
 
         HudElementRegistry.addLast(id("hud"), (context, tickCounter) -> hud.render(context));
         ClientTickEvents.END_CLIENT_TICK.register(KusaiClient::onTick);
@@ -95,6 +98,25 @@ public class KusaiClient implements ClientModInitializer {
             config.fullbright = !config.fullbright;
             applyFullbright(client);
             config.save();
+        }
+
+        while (sneakKey.wasPressed()) {
+            config.toggleSneak = !config.toggleSneak;
+            if (!config.toggleSneak) client.options.sneakKey.setPressed(false);
+            config.save();
+        }
+        // Toggle sneak: keep sneaking until switched off.
+        if (config.toggleSneak && client.player != null && client.currentScreen == null) {
+            client.options.sneakKey.setPressed(true);
+        }
+        // Hold perspective: third person only while the key is held.
+        boolean wantPerspective = config.holdPerspective && perspectiveKey.isPressed() && client.currentScreen == null;
+        if (wantPerspective && savedPerspective == null) {
+            savedPerspective = client.options.getPerspective();
+            client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+        } else if (!wantPerspective && savedPerspective != null) {
+            client.options.setPerspective(savedPerspective);
+            savedPerspective = null;
         }
 
         // Toggle sprint: keep the sprint key held while moving forward.

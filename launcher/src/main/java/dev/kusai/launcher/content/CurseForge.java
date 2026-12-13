@@ -29,7 +29,7 @@ public class CurseForge implements ContentSource {
         StringBuilder url = new StringBuilder(API + "/mods/search?gameId=" + MINECRAFT + "&classId=" + type.curseforgeClass
                 + "&pageSize=30&index=" + offset + "&sortOrder=desc&sortField=" + (query.isBlank() ? 6 : 1)
                 + "&searchFilter=" + Http.enc(query));
-        if (target != null && type != ContentType.MODPACK) url.append("&gameVersion=").append(Http.enc(target.mcVersion));
+        if (target != null) url.append("&gameVersion=").append(Http.enc(target.mcVersion));
         if (type == ContentType.MOD || type == ContentType.MODPACK) url.append("&modLoaderType=").append(FABRIC);
         JsonObject res = Http.getJson(url.toString(), auth()).getAsJsonObject();
         List<Project> out = new ArrayList<>();
@@ -46,7 +46,7 @@ public class CurseForge implements ContentSource {
 
     private JsonObject bestFile(String modId, Instance inst, ContentType type) throws IOException {
         StringBuilder url = new StringBuilder(API + "/mods/" + modId + "/files?pageSize=50");
-        if (inst != null && type != ContentType.MODPACK) url.append("&gameVersion=").append(Http.enc(inst.mcVersion));
+        if (inst != null) url.append("&gameVersion=").append(Http.enc(inst.mcVersion));
         if (type == ContentType.MOD || type == ContentType.MODPACK) url.append("&modLoaderType=").append(FABRIC);
         JsonArray files = Json.arr(Http.getJson(url.toString(), auth()).getAsJsonObject(), "data");
         JsonObject fallback = null;
@@ -114,4 +114,48 @@ public class CurseForge implements ContentSource {
         p.status("Installing " + name + "\u2026");
         download(f, Dirs.ensure(instanceDir.resolve(folder)).resolve(name));
     }
+
+    private static final String[] LOADER_NAMES = {"Any", "Forge", "Cauldron", "LiteLoader", "Fabric", "Quilt", "NeoForge"};
+
+    @Override
+    public ProjectDetails details(Project project) throws IOException {
+        JsonObject m = Json.obj(Http.getJson(API + "/mods/" + project.id(), auth()).getAsJsonObject(), "data");
+        String body = "";
+        try { body = Json.str(Http.getJson(API + "/mods/" + project.id() + "/description", auth()).getAsJsonObject(), "data", ""); } catch (IOException ignored) {}
+        List<ProjectDetails.Member> members = new ArrayList<>();
+        for (JsonElement e : Json.arr(m, "authors")) members.add(new ProjectDetails.Member(Json.str(e.getAsJsonObject(), "name", "?"), "Author", null));
+        List<ProjectDetails.Picture> gallery = new ArrayList<>();
+        for (JsonElement e : Json.arr(m, "screenshots")) {
+            JsonObject g = e.getAsJsonObject();
+            gallery.add(new ProjectDetails.Picture(Json.str(g, "url"), Json.str(g, "title", "")));
+        }
+        Set<String> loaders = new LinkedHashSet<>();
+        Set<String> games = new TreeSet<>(McVersions::compare);
+        for (JsonElement e : Json.arr(m, "latestFilesIndexes")) {
+            JsonObject f = e.getAsJsonObject();
+            games.add(Json.str(f, "gameVersion", ""));
+            int l = (int) Json.num(f, "modLoader", 0);
+            if (l > 0 && l < LOADER_NAMES.length) loaders.add(LOADER_NAMES[l].toLowerCase(Locale.ROOT));
+        }
+        games.remove("");
+        List<ProjectDetails.Version> versions = new ArrayList<>();
+        try {
+            for (JsonElement e : Json.arr(Http.getJson(API + "/mods/" + project.id() + "/files?pageSize=50", auth()).getAsJsonObject(), "data")) {
+                JsonObject f = e.getAsJsonObject();
+                List<String> gv = new ArrayList<>(), ld = new ArrayList<>();
+                for (JsonElement x : Json.arr(f, "gameVersions")) {
+                    String s = x.getAsString();
+                    if (Character.isDigit(s.charAt(0))) gv.add(s); else ld.add(s.toLowerCase(Locale.ROOT));
+                }
+                long rt = Json.num(f, "releaseType", 1);
+                versions.add(new ProjectDetails.Version(Json.str(f, "displayName", ""), Json.str(f, "fileName", ""), gv, ld,
+                        Json.str(f, "fileDate", ""), rt == 1 ? "release" : rt == 2 ? "beta" : "alpha", Json.num(f, "downloadCount", 0), ""));
+            }
+        } catch (IOException ignored) {}
+        JsonObject links = Json.obj(m, "links");
+        return new ProjectDetails(Markdown.cleanHtml(body), Json.num(m, "downloadCount", project.downloads()), new ArrayList<>(loaders),
+                new ArrayList<>(games), members, gallery, versions, null,
+                links == null ? null : Json.str(links, "sourceUrl"), links == null ? null : Json.str(links, "issuesUrl"), Json.str(m, "dateModified", ""));
+    }
+
 }

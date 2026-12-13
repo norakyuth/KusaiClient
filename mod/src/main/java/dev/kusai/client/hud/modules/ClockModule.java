@@ -14,6 +14,8 @@ public class ClockModule extends HudModule {
 
     @Override
     public void render(DrawContext ctx, MinecraftClient client, int x, int y, boolean preview) {
-        textBox(ctx, client, x, y, LocalTime.now().format(FMT));
+        var cfg = dev.kusai.client.KusaiClient.config;
+        String p = (cfg.clock24h ? "HH:mm" : "h:mm") + (cfg.clockSeconds ? ":ss" : "") + (cfg.clock24h ? "" : " a");
+        textBox(ctx, client, x, y, LocalTime.now().format(DateTimeFormatter.ofPattern(p)));
     }
 }

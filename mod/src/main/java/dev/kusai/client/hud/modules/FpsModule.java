@@ -9,6 +9,6 @@ public class FpsModule extends HudModule {
 
     @Override
     public void render(DrawContext ctx, MinecraftClient client, int x, int y, boolean preview) {
-        textBox(ctx, client, x, y, client.getCurrentFps() + " FPS");
+        textBox(ctx, client, x, y, client.getCurrentFps() + (dev.kusai.client.KusaiClient.config.fpsLabel ? " FPS" : ""));
     }
 }

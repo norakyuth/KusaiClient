@@ -35,11 +35,11 @@ public class HudEditorScreen extends Screen {
         int accent = KusaiClient.config.accentColor | 0xFF000000;
         for (HudModule m : KusaiClient.hud.modules) {
             int x = m.x(), y = m.y();
-            m.render(ctx, client, x, y, true);
-            boolean hover = mouseX >= x && mouseX < x + m.width && mouseY >= y && mouseY < y + m.height;
+            m.draw(ctx, client, true);
+            boolean hover = mouseX >= x && mouseX < x + m.w() && mouseY >= y && mouseY < y + m.h();
             int border = !m.enabled() ? 0x80FF5555 : (hover || m == dragging ? accent : 0x80FFFFFF);
-            ctx.drawStrokedRectangle(x - 1, y - 1, m.width + 2, m.height + 2, border);
-            if (!m.enabled()) ctx.fill(x, y, x + m.width, y + m.height, 0x80300000);
+            ctx.drawStrokedRectangle(x - 1, y - 1, m.w() + 2, m.h() + 2, border);
+            if (!m.enabled()) ctx.fill(x, y, x + m.w(), y + m.h(), 0x80300000);
         }
         ctx.drawCenteredTextWithShadow(textRenderer, "Drag to move • Right-click to hide/show", width / 2, 8, 0xFFFFFFFF);
         super.render(ctx, mouseX, mouseY, delta);
@@ -53,7 +53,7 @@ public class HudEditorScreen extends Screen {
     private HudModule at(double mx, double my) {
         for (int i = KusaiClient.hud.modules.size() - 1; i >= 0; i--) {
             HudModule m = KusaiClient.hud.modules.get(i);
-            if (mx >= m.x() && mx < m.x() + m.width && my >= m.y() && my < m.y() + m.height) return m;
+            if (mx >= m.x() && mx < m.x() + m.w() && my >= m.y() && my < m.y() + m.h()) return m;
         }
         return null;
     }

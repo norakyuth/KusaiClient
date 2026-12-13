@@ -12,14 +12,18 @@ public class HudManager {
             new FpsModule(), new CpsModule(cps), new PingModule(), new CoordsModule(),
             new ClockModule(), new SprintModule(), new KeystrokesModule(cps),
             new ArmorModule(), new PotionModule(), new DirectionModule(), new MemoryModule(),
-            new DayModule(), new SpeedModule(), new ServerModule());
+            new DayModule(), new SpeedModule(), new ServerModule(), new BiomeModule(), new LightModule(),
+            new HealthModule(), new HungerModule(), new XpModule(), new TargetModule(), new EntitiesModule(),
+            new GameTimeModule(), new SessionModule(), new DateModule(), new WeatherModule(), new MoonModule(),
+            new DimensionModule(), new DurabilityModule(), new ArrowsModule(), new PlayersModule(), new BrandModule(),
+            new RotationModule(), new ChunkModule(), new FrameTimeModule());
 
     public void render(DrawContext ctx) {
         MinecraftClient client = MinecraftClient.getInstance();
         cps.poll(client);
         if (client.options.hudHidden || client.getDebugHud().shouldShowDebugHud()) return;
         for (HudModule m : modules) {
-            if (m.enabled()) m.render(ctx, client, m.x(), m.y(), false);
+            if (m.enabled()) m.draw(ctx, client, false);
         }
     }
 }

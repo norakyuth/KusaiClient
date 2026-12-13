@@ -18,6 +18,13 @@ public class KusaiConfig {
         public boolean enabled = true;
         public int x = -1, y = -1;
         public float scale = 1.0f;
+        public int color = 0xFFFFFF;
+        public boolean rainbow = false;
+        public boolean background = true;
+        public boolean shadow = true;
+        public boolean bold = false;
+        public boolean brackets = false;
+        public int corner = 0; // last "snap to" choice shown in the menu
     }
 
     /** The settings FPS Boost mode changed, so turning it off puts them back. */
@@ -34,6 +41,12 @@ public class KusaiConfig {
     public boolean customTitleScreen = true;
     public boolean zoom = true;
     public boolean thunderSound = true;
+    public boolean toggleSneak = false;
+    public boolean holdPerspective = true;
+    public boolean clock24h = true;
+    public boolean clockSeconds = false;
+    public boolean coordsDirection = true;
+    public boolean fpsLabel = true;
 
     public Map<String, ModuleState> modules = new LinkedHashMap<>();
     public boolean toggleSprint = false;

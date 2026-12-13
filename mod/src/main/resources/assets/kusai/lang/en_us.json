@@ -3,5 +3,7 @@
   "key.kusai.zoom": "Zoom",
   "key.kusai.sprint": "Toggle Sprint",
   "key.kusai.fullbright": "Toggle Fullbright",
-  "key.category.kusai.main": "KusaiClient"
+  "key.category.kusai.main": "KusaiClient",
+  "key.kusai.sneak": "Toggle Sneak",
+  "key.kusai.perspective": "Hold Perspective"
 }

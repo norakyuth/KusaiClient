@@ -33,6 +33,12 @@ public class ContentPanel extends JPanel {
     private final ExecutorService iconPool = Executors.newFixedThreadPool(4, r -> { Thread t = new Thread(r); t.setDaemon(true); return t; });
     private int offset;
     private boolean refreshing;
+    private int searchId;
+    /** Searches by itself a moment after you stop typing. */
+    private final javax.swing.Timer typing = new javax.swing.Timer(350, e -> search(true));
+    private final CardLayout browseCards = new CardLayout();
+    private final JPanel browse = new JPanel(browseCards);
+    private ProjectView view;
 
     // Installed tab
     private final JComboBox<ContentType> installedType = new JComboBox<>(new ContentType[]{ContentType.MOD, ContentType.RESOURCEPACK, ContentType.SHADER});
@@ -47,7 +53,12 @@ public class ContentPanel extends JPanel {
 
         JTabbedPane tabs = new JTabbedPane();
         tabs.putClientProperty("JTabbedPane.tabType", "card");
-        tabs.addTab(Ui.tr("Browse"), browseTab());
+        view = new ProjectView(() -> browseCards.show(browse, "list"), () -> (Instance) target.getSelectedItem(), this::install, icons,
+                pr -> ("CurseForge".equals(pr.source()) ? CurseForge.INSTANCE : Modrinth.INSTANCE).details(pr));
+        browse.setOpaque(false);
+        browse.add(browseTab(), "list");
+        browse.add(view, "view");
+        tabs.addTab(Ui.tr("Browse"), browse);
         tabs.addTab(Ui.tr("Installed"), installedTab());
         tabs.addChangeListener(e -> { if (tabs.getSelectedIndex() == 1) loadInstalled(); });
         page.add(tabs, BorderLayout.CENTER);
@@ -63,9 +74,15 @@ public class ContentPanel extends JPanel {
         GridBagConstraints c = new GridBagConstraints();
         c.insets = new Insets(0, 0, 0, 8);
         c.fill = GridBagConstraints.HORIZONTAL;
-        query.putClientProperty("JTextField.placeholderText", Ui.tr("Search… (leave empty for the most popular)"));
+        query.putClientProperty("JTextField.placeholderText", Ui.tr("Type to find mods… (empty = most popular)"));
+        typing.setRepeats(false);
+        query.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { typing.restart(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { typing.restart(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) {}
+        });
         query.putClientProperty("JTextField.showClearButton", true);
-        query.addActionListener(e -> search(true));
+        query.addActionListener(e -> { typing.stop(); search(true); });
         query.setColumns(18);
         query.setMinimumSize(new Dimension(160, query.getPreferredSize().height));
         JButton go = Ui.primary("Search", null);
@@ -78,7 +95,7 @@ public class ContentPanel extends JPanel {
         c.gridx = 5; c.insets = new Insets(0, 0, 0, 0); top.add(target, c);
         source.addActionListener(e -> search(true));
         type.addActionListener(e -> search(true));
-        target.addActionListener(e -> { if (!refreshing) search(true); });
+        target.addActionListener(e -> { if (!refreshing) { search(true); view.refreshProfile(); } });
         p.add(top, BorderLayout.NORTH);
 
         resultList.setCellRenderer(new ProjectRenderer());
@@ -86,7 +103,9 @@ public class ContentPanel extends JPanel {
         resultList.setOpaque(false);
         resultList.addMouseListener(new MouseAdapter() {
             @Override public void mouseClicked(MouseEvent e) {
-                if (e.getClickCount() == 2) install();
+                int i = resultList.locationToIndex(e.getPoint());
+                if (i < 0 || !resultList.getCellBounds(i, i).contains(e.getPoint())) return;
+                openProject(results.get(i));
             }
         });
         p.add(Ui.scroll(resultList), BorderLayout.CENTER);
@@ -98,7 +117,7 @@ public class ContentPanel extends JPanel {
         JButton page = Ui.button("Open page", null);
         page.addActionListener(e -> { Project pr = resultList.getSelectedValue(); if (pr != null && pr.pageUrl() != null) Ui.browse(pr.pageUrl()); });
         JButton inst = Ui.primary("Install", "download");
-        inst.addActionListener(e -> install());
+        inst.addActionListener(e -> install(resultList.getSelectedValue()));
         JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         btns.setOpaque(false);
         btns.add(more);
@@ -165,9 +184,17 @@ public class ContentPanel extends JPanel {
         if (results.isEmpty()) search(true);
     }
 
+    private void openProject(Project pr) {
+        resultList.setSelectedValue(pr, false);
+        view.show(pr);
+        browseCards.show(browse, "view");
+    }
+
     private void search(boolean reset) {
         if (refreshing) return;
-        if (reset) { offset = 0; results.clear(); }
+        typing.stop();
+        int id = ++searchId;
+        if (reset) { offset = 0; results.clear(); browseCards.show(browse, "list"); }
         ContentSource src = (ContentSource) source.getSelectedItem();
         ContentType t = (ContentType) type.getSelectedItem();
         Instance inst = (Instance) target.getSelectedItem();
@@ -175,14 +202,16 @@ public class ContentPanel extends JPanel {
         resultStatus.setText(Ui.tr("Searching ") + src.name() + "…");
         int off = offset;
         Ui.async(this, () -> src.search(t, q, inst, off), list -> {
+            if (id != searchId) return; // you kept typing; a newer search is on its way
             for (Project pr : list) {
                 results.addElement(pr);
                 loadIcon(pr);
             }
             offset += list.size();
             resultStatus.setText(results.isEmpty() ? Ui.tr("Nothing found for this version. Try another search or version.")
-                    : results.size() + " results from " + src.name() + (t == ContentType.MODPACK ? " • a modpack becomes a new profile" : " for Minecraft " + (inst == null ? "" : inst.mcVersion)));
-        }, () -> resultStatus.setText(Ui.tr(" ")));
+                    : results.size() + " results from " + src.name() + " for Minecraft " + (inst == null ? "" : inst.mcVersion)
+                    + (t == ContentType.MODPACK ? " • a modpack becomes a new profile" : "") + " • click one to see its page");
+        }, () -> { if (id == searchId) resultStatus.setText(Ui.tr(" ")); });
     }
 
     private void loadIcon(Project p) {
@@ -198,28 +227,30 @@ public class ContentPanel extends JPanel {
         });
     }
 
-    private void install() {
-        Project pr = resultList.getSelectedValue();
+    private void install(Project pr) {
         Instance inst = (Instance) target.getSelectedItem();
         if (pr == null) { Ui.info(this, "Select something to install first."); return; }
         if (inst == null) return;
         ContentSource src = "CurseForge".equals(pr.source()) ? CurseForge.INSTANCE : Modrinth.INSTANCE;
         Progress p = new Progress() {
-            public void status(String s) { SwingUtilities.invokeLater(() -> resultStatus.setText(s)); }
+            public void status(String s) { SwingUtilities.invokeLater(() -> { resultStatus.setText(s); view.status(s, true); }); }
             public void progress(double f) { SwingUtilities.invokeLater(() -> bar.setValue((int) (f * 1000))); }
             public void log(String l) {}
         };
         resultStatus.setText(Ui.tr("Installing ") + pr.title() + "…");
+        view.status(Ui.tr("Installing ") + pr.title() + "…", true);
         Ui.async(this, () -> src.install(pr, inst, p), created -> {
             bar.setValue(0);
             if (created != null) {
                 resultStatus.setText(Ui.tr("Modpack installed as a new profile: ") + created.name);
+                view.status("✔ " + created.name, false);
                 Ui.info(this, "\"" + created.name + "\" was added as a new profile (Minecraft " + created.mcVersion + ").\nIt is now selected on the Play screen.");
                 refresh();
             } else {
                 resultStatus.setText(Ui.tr("✔ Installed ") + pr.title() + " into " + inst.name);
+                view.status("✔ " + Ui.tr("Installed into ") + inst.name, false);
             }
-        }, () -> { bar.setValue(0); resultStatus.setText(Ui.tr("Install failed.")); });
+        }, () -> { bar.setValue(0); resultStatus.setText(Ui.tr("Install failed.")); view.status(Ui.tr("Install failed."), false); });
     }
 
     // ---- Installed tab ----

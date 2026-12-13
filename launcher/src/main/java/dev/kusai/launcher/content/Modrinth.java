@@ -21,7 +21,8 @@ public class Modrinth implements ContentSource {
     public List<Project> search(ContentType type, String query, Instance target, int offset) throws IOException {
         JsonArray facets = new JsonArray();
         facets.add(single("project_type:" + type.modrinthType));
-        if (target != null && type != ContentType.MODPACK) facets.add(single("versions:" + target.mcVersion));
+        // Only show things made for the profile's Minecraft version (modpacks too).
+        if (target != null) facets.add(single("versions:" + target.mcVersion));
         if (type == ContentType.MOD || type == ContentType.MODPACK) facets.add(single("categories:fabric"));
         if (type == ContentType.SHADER) facets.add(single("categories:iris"));
         String url = API + "/search?limit=30&offset=" + offset + "&index=" + (query.isBlank() ? "downloads" : "relevance")
@@ -67,7 +68,7 @@ public class Modrinth implements ContentSource {
 
     @Override
     public Instance install(Project project, Instance target, Progress p) throws IOException {
-        if (project.type() == ContentType.MODPACK) return installModpack(project, p);
+        if (project.type() == ContentType.MODPACK) return installModpack(project, target, p);
         if (project.type() == ContentType.MOD && !target.fabric())
             throw new IOException("Mods need a Fabric profile. Edit \"" + target.name + "\" and set the loader to Fabric.");
         installProject(project.id(), project.type(), target, p, new HashSet<>());
@@ -103,13 +104,59 @@ public class Modrinth implements ContentSource {
         return name;
     }
 
-    private Instance installModpack(Project project, Progress p) throws IOException {
+    private Instance installModpack(Project project, Instance target, Progress p) throws IOException {
         p.status("Reading modpack…");
-        JsonArray versions = Http.getJson(API + "/project/" + project.id() + "/version?loaders=" + Http.enc("[\"fabric\"]")).getAsJsonArray();
+        JsonArray versions = null;
+        if (target != null) {
+            versions = Http.getJson(API + "/project/" + project.id() + "/version?loaders=" + Http.enc("[\"fabric\"]")
+                    + "&game_versions=" + Http.enc("[\"" + target.mcVersion + "\"]")).getAsJsonArray();
+        }
+        if (versions == null || versions.isEmpty())
+            versions = Http.getJson(API + "/project/" + project.id() + "/version?loaders=" + Http.enc("[\"fabric\"]")).getAsJsonArray();
         if (versions.isEmpty()) throw new IOException("This modpack has no Fabric version. Kusai supports Fabric and Vanilla modpacks.");
         JsonObject file = primaryFile(versions.get(0).getAsJsonObject());
         Path mrpack = Dirs.cache().resolve(Json.str(file, "filename"));
         Http.download(new Http.Download(Json.str(file, "url"), mrpack, Json.str(Json.obj(file, "hashes"), "sha1"), -1));
         return Modpacks.installMrpack(mrpack, project.title(), p);
+    }
+
+    @Override
+    public ProjectDetails details(Project project) throws IOException {
+        JsonObject pr = Http.getJson(API + "/project/" + Http.enc(project.id())).getAsJsonObject();
+        List<ProjectDetails.Member> members = new ArrayList<>();
+        try {
+            for (JsonElement e : Http.getJson(API + "/project/" + Http.enc(project.id()) + "/members").getAsJsonArray()) {
+                JsonObject m = e.getAsJsonObject(), u = Json.obj(m, "user");
+                members.add(new ProjectDetails.Member(Json.str(u, "username", "?"), Json.str(m, "role", ""), Json.str(u, "avatar_url")));
+            }
+        } catch (IOException ignored) {}
+        List<ProjectDetails.Picture> gallery = new ArrayList<>();
+        for (JsonElement e : Json.arr(pr, "gallery")) {
+            JsonObject g = e.getAsJsonObject();
+            gallery.add(new ProjectDetails.Picture(Json.str(g, "url"), Json.str(g, "title", "")));
+        }
+        List<ProjectDetails.Version> versions = new ArrayList<>();
+        try {
+            JsonArray all = Http.getJson(API + "/project/" + Http.enc(project.id()) + "/version").getAsJsonArray();
+            int i = 0;
+            for (JsonElement e : all) {
+                if (i++ >= 300) break;
+                JsonObject v = e.getAsJsonObject();
+                versions.add(new ProjectDetails.Version(Json.str(v, "name", ""), Json.str(v, "version_number", ""),
+                        strings(Json.arr(v, "game_versions")), strings(Json.arr(v, "loaders")),
+                        Json.str(v, "date_published", ""), Json.str(v, "version_type", "release"), Json.num(v, "downloads", 0),
+                        i <= 40 ? Markdown.toHtml(Json.str(v, "changelog", "")) : ""));
+            }
+        } catch (IOException ignored) {}
+        return new ProjectDetails(Markdown.toHtml(Json.str(pr, "body", project.description())), Json.num(pr, "downloads", project.downloads()),
+                strings(Json.arr(pr, "loaders")), strings(Json.arr(pr, "game_versions")), members, gallery, versions,
+                Json.obj(pr, "license") == null ? null : Json.str(Json.obj(pr, "license"), "id"),
+                Json.str(pr, "source_url"), Json.str(pr, "issues_url"), Json.str(pr, "updated", ""));
+    }
+
+    static List<String> strings(JsonArray a) {
+        List<String> out = new ArrayList<>();
+        if (a != null) for (JsonElement e : a) if (!e.isJsonNull()) out.add(e.getAsString());
+        return out;
     }
 }

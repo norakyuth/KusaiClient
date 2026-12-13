@@ -11,4 +11,6 @@ public interface ContentSource {
     List<Project> search(ContentType type, String query, Instance target, int offset) throws IOException;
     /** Installs into the instance. For modpacks, creates and returns a new instance. */
     Instance install(Project project, Instance target, Progress p) throws IOException;
+    /** The full page of a project: about, versions, gallery, changelog, creators. */
+    ProjectDetails details(Project project) throws IOException;
 }
