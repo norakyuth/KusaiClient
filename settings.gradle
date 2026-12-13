@@ -5,5 +5,5 @@ pluginManagement {
         mavenCentral()
     }
 }
-rootProject.name = "aurora-client"
+rootProject.name = "kusai-client"
 include 'mod', 'launcher'

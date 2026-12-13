@@ -1,7 +1,7 @@
 plugins { id 'fabric-loom' version '1.14.10' }
 version = project.client_version
-group = 'dev.aurora'
-base { archivesName = 'aurora-mod' }
+group = 'dev.kusai'
+base { archivesName = 'kusai-mod' }
 repositories { mavenCentral() }
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"

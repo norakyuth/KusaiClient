@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.kusai.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["GameRendererMixin", "AbstractClientPlayerEntityMixin", "SimpleOptionAccessor"],
+  "injectors": { "defaultRequire": 1 }
+}

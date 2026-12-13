@@ -1,4 +1,4 @@
-# Aurora Client
+# KusaiClient
 
 A Minecraft client in the style of Lunar or Feather: a launcher app plus in-game features.
 
@@ -20,10 +20,10 @@ A Minecraft client in the style of Lunar or Feather: a launcher app plus in-game
 You need **Java 21** to start the launcher. It then downloads the right Java for each Minecraft version by itself.
 
 ```
-java -jar AuroraLauncher.jar
+java -jar KusaiClient.jar
 ```
 
-On Windows and macOS you can usually just double-click `AuroraLauncher.jar`.
+On Windows and macOS you can usually just double-click `KusaiClient.jar`.
 
 If you'd rather not install Java at all, push this folder to GitHub. The included workflow (`.github/workflows/build.yml`) builds a ready-to-run app for Windows, macOS and Linux with Java bundled. Download it from the Actions tab.
 
@@ -33,7 +33,7 @@ Every launcher needs its own free Microsoft app ID:
 
 1. Go to the [Azure portal app registrations](https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade), click **New registration**, and choose **Personal Microsoft accounts only**.
 2. Under **Authentication**, turn on **Allow public client flows**.
-3. Copy the **Application (client) ID** into Aurora: **Settings → Microsoft login**.
+3. Copy the **Application (client) ID** into Kusai: **Settings → Microsoft login**.
 4. Submit the ID for Minecraft API access at https://aka.ms/mce-reviewappid. Premium login starts working once Mojang approves it.
 
 Cracked accounts work immediately with no setup.
@@ -45,7 +45,7 @@ Cracked accounts work immediately with no setup.
 - Cracked accounts can only join servers with `online-mode=false` (and singleplayer or LAN).
 - FPS depends on your hardware. The boost mods typically give 2–5× more FPS than vanilla.
 - Servers you host run on your own computer. Friends on your Wi-Fi join with your LAN address; friends elsewhere can use a free tunnel such as playit.gg, or a port forward.
-- Data folder: `%APPDATA%\.aurora` (Windows), `~/Library/Application Support/AuroraClient` (macOS), `~/.aurora` (Linux).
+- Data folder: `%APPDATA%\.kusai` (Windows), `~/Library/Application Support/KusaiClient` (macOS), `~/.kusai` (Linux).
 
 ## Build from source
 
@@ -53,7 +53,7 @@ Cracked accounts work immediately with no setup.
 ./gradlew build
 ```
 
-The output is `build/dist/AuroraLauncher.jar`, a single file with the in-game client bundled inside.
+The output is `build/dist/KusaiClient.jar`, a single file with the in-game client bundled inside.
 
 - `mod/`: the in-game client (Fabric, Minecraft 1.21.11)
 - `launcher/`: the launcher app (Java 21, Swing + FlatLaf)

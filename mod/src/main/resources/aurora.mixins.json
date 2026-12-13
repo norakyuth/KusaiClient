@@ -1,7 +1,0 @@
-{
-  "required": true,
-  "package": "dev.aurora.client.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "client": ["GameRendererMixin", "AbstractClientPlayerEntityMixin", "SimpleOptionAccessor"],
-  "injectors": { "defaultRequire": 1 }
-}

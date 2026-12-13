@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "id": "aurora",
+  "id": "kusai",
   "version": "${version}",
-  "name": "Aurora Client",
-  "description": "Aurora Client in-game features: HUD, zoom, fullbright, toggle sprint and cosmetics.",
-  "authors": ["Aurora"],
+  "name": "KusaiClient",
+  "description": "KusaiClient in-game features: HUD, zoom, fullbright, toggle sprint and cosmetics.",
+  "authors": ["Kusai"],
   "license": "MIT",
   "environment": "client",
-  "entrypoints": { "client": ["dev.aurora.client.AuroraClient"] },
-  "mixins": ["aurora.mixins.json"],
+  "entrypoints": { "client": ["dev.kusai.client.KusaiClient"] },
+  "mixins": ["kusai.mixins.json"],
   "depends": { "fabricloader": ">=0.18.0", "minecraft": "~1.21.11", "fabric-api": "*", "java": ">=21" }
 }

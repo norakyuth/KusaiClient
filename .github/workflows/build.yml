@@ -1,4 +1,4 @@
-name: Build Aurora Client
+name: Build KusaiClient
 
 on:
   push:
@@ -22,15 +22,15 @@ jobs:
       - name: Package app with its own Java (no Java install needed)
         shell: bash
         run: |
-          jpackage --type app-image --input build/dist --main-jar AuroraLauncher.jar \
-            --main-class dev.aurora.launcher.Main --name "Aurora Client" --app-version 1.0.0 \
+          jpackage --type app-image --input build/dist --main-jar KusaiClient.jar \
+            --main-class dev.kusai.launcher.Main --name "KusaiClient" --app-version 1.0.0 \
             --dest build/app
       - uses: actions/upload-artifact@v4
         with:
-          name: AuroraClient-${{ runner.os }}
+          name: KusaiClient-${{ runner.os }}
           path: build/app
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux'
         with:
-          name: AuroraLauncher-jar
-          path: build/dist/AuroraLauncher.jar
+          name: KusaiClient-jar
+          path: build/dist/KusaiClient.jar

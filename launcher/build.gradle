@@ -7,7 +7,7 @@ dependencies {
 }
 java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
 tasks.withType(JavaCompile).configureEach { it.options.release = 21; it.options.encoding = 'UTF-8' }
-application { mainClass = 'dev.aurora.launcher.Main' }
+application { mainClass = 'dev.kusai.launcher.Main' }
 
 // Bundle the in-game client mod inside the launcher.
 evaluationDependsOn(':mod')
@@ -15,15 +15,15 @@ processResources {
     dependsOn ':mod:remapJar'
     from(project(':mod').tasks.named('remapJar').flatMap { it.archiveFile }) {
         into 'bundled'
-        rename { 'aurora-mod.jar' }
+        rename { 'kusai-mod.jar' }
     }
 }
 
 // Single runnable jar with all dependencies.
 tasks.register('fatJar', Jar) {
-    archiveFileName = 'AuroraLauncher.jar'
+    archiveFileName = 'KusaiClient.jar'
     destinationDirectory = rootProject.layout.buildDirectory.dir('dist')
-    manifest { attributes 'Main-Class': 'dev.aurora.launcher.Main' }
+    manifest { attributes 'Main-Class': 'dev.kusai.launcher.Main' }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from sourceSets.main.output
     dependsOn configurations.runtimeClasspath
