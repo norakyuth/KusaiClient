@@ -167,6 +167,10 @@ public final class ServerManager {
         try { command(c, "stop"); } catch (IOException e) { p.destroy(); }
     }
 
+    public static boolean anyRunning() {
+        return running.values().stream().anyMatch(Process::isAlive);
+    }
+
     public static void stopAll() {
         for (Process p : running.values()) {
             if (!p.isAlive()) continue;

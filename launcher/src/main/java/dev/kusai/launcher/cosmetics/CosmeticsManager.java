@@ -107,21 +107,46 @@ public final class CosmeticsManager {
                 g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
                 g.drawImage(skin, 0, 0, size, size, 8, 8, 16, 16, null);
                 g.drawImage(skin, 0, 0, size, size, 40, 8, 48, 16, null);
+                frame(g, size);
                 return out;
             }
             String name = acc == null ? "?" : acc.username;
-            float hue = (Math.abs(name.hashCode()) % 360) / 360f;
-            g.setColor(Color.getHSBColor(hue, 0.55f, 0.75f));
-            g.fillRoundRect(0, 0, size, size, size / 4, size / 4);
-            g.setColor(Color.WHITE);
-            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, (int) (size * 0.55)));
-            String ch = name.substring(0, 1).toUpperCase();
-            FontMetrics fm = g.getFontMetrics();
-            g.drawString(ch, (size - fm.stringWidth(ch)) / 2, (size - fm.getHeight()) / 2 + fm.getAscent());
+            drawPixelFace(g, size, name.hashCode());
         } catch (IOException ignored) {
         } finally {
             g.dispose();
         }
         return out;
+    }
+
+    /** An original blocky black-and-white face, used when the account has no skin yet. */
+    private static void drawPixelFace(Graphics2D g, int size, int seed) {
+        String[] face = {"HHHHHHHH", "HHHHHHHH", "HSSSSSSH", "SSSSSSSS", "SWESSEWS", "SSSSSSSS", "SSMMMMSS", "SSSSSSSS"};
+        int hair = 0x1C + Math.floorMod(seed, 4) * 0x0C;
+        int skinTone = 0xA8 + Math.floorMod(seed >> 3, 3) * 0x10;
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+        float px = size / 8f;
+        java.util.Random r = new java.util.Random(seed);
+        for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) {
+            int v = switch (face[y].charAt(x)) {
+                case 'H' -> hair + r.nextInt(12);
+                case 'W' -> 0xF4;
+                case 'E' -> 0x0A;
+                case 'M' -> 0x50;
+                default -> skinTone - y * 3 + r.nextInt(8);
+            };
+            g.setColor(new Color(v, v, v));
+            g.fillRect(Math.round(x * px), Math.round(y * px), Math.round((x + 1) * px) - Math.round(x * px), Math.round((y + 1) * px) - Math.round(y * px));
+        }
+        frame(g, size);
+    }
+
+    private static void frame(Graphics2D g, int size) {
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+        int t = Math.max(1, size / 24);
+        g.setColor(new Color(255, 255, 255, 90));
+        g.fillRect(0, 0, size, t); g.fillRect(0, 0, t, size);
+        g.setColor(new Color(0, 0, 0, 140));
+        g.fillRect(0, size - t, size, t); g.fillRect(size - t, 0, t, size);
     }
 }

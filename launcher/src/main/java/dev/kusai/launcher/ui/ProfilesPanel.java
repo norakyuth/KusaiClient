@@ -17,11 +17,11 @@ public class ProfilesPanel extends JPanel {
 
     private final JTextField name = new JTextField();
     private final JComboBox<VersionManifest.Entry> version = new JComboBox<>();
-    private final JCheckBox snapshots = new JCheckBox("Snapshots");
-    private final JCheckBox old = new JCheckBox("Old beta/alpha");
-    private final JComboBox<String> loader = new JComboBox<>(new String[]{"Fabric (mods + FPS boost)", "Vanilla (no mods)"});
+    private final JCheckBox snapshots = new JCheckBox(Ui.tr("Snapshots"));
+    private final JCheckBox old = new JCheckBox(Ui.tr("Old beta/alpha"));
+    private final JComboBox<String> loader = new JComboBox<>(new String[]{Ui.tr("Fabric (mods + FPS boost)"), Ui.tr("Vanilla (no mods)")});
     private final JSpinner ram = new JSpinner(new SpinnerNumberModel(0, 0, 65536, 512));
-    private final JCheckBox perf = new JCheckBox("FPS boost pack (Sodium, Lithium, FerriteCore, Entity Culling, ImmediatelyFast)");
+    private final JCheckBox perf = new JCheckBox(Ui.tr("FPS boost pack (Sodium, Lithium, FerriteCore, Entity Culling, ImmediatelyFast)"));
     private final JLabel hint = new JLabel();
     private List<VersionManifest.Entry> allVersions = List.of();
     private Instance editing;
@@ -60,7 +60,7 @@ public class ProfilesPanel extends JPanel {
         old.addActionListener(e -> fillVersions(selectedVersionId()));
         version.addActionListener(e -> updateHint());
         loader.addActionListener(e -> updateHint());
-        ram.setToolTipText("0 = use the default from Settings");
+        ram.setToolTipText(Ui.tr("0 = use the default from Settings"));
         hint.setForeground(Theme.MUTED);
 
         Ui.Form form = new Ui.Form();
@@ -142,12 +142,12 @@ public class ProfilesPanel extends JPanel {
         String v = selectedVersionId();
         boolean fabric = loader.getSelectedIndex() == 0;
         perf.setEnabled(fabric);
-        if (v == null) { hint.setText(""); return; }
+        if (v == null) { hint.setText(Ui.tr("")); return; }
         String text;
         if (fabric && v.equals(Settings.CLIENT_MC_VERSION)) text = "✔ Full KusaiClient: HUD, zoom, fullbright, capes and FPS boost.";
         else if (fabric) text = "FPS boost and mods work. The Kusai HUD and capes are built for " + Settings.CLIENT_MC_VERSION + ". Older versions may not have Fabric.";
         else text = "Plain Minecraft with no mods. Choose Fabric for mods, shaders and the FPS boost.";
-        hint.setText("<html><div style='width:420px'>" + text + "</div></html>");
+        hint.setText(Ui.tr("<html><div style='width:420px'>") + text + "</div></html>");
     }
 
     private void newProfile() {
@@ -199,7 +199,7 @@ public class ProfilesPanel extends JPanel {
     private void delete() {
         if (editing == null) return;
         if (Settings.get().instances.size() <= 1) { Ui.info(this, "You need at least one profile."); return; }
-        int r = JOptionPane.showConfirmDialog(this, "Delete the profile \"" + editing.name + "\"?\nIts folder (worlds, mods, packs) stays on disk; use Open folder to remove it.",
+        int r = JOptionPane.showConfirmDialog(this, Ui.tr("Delete the profile \"") + editing.name + "\"?\nIts folder (worlds, mods, packs) stays on disk; use Open folder to remove it.",
                 "Delete profile", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
         if (r != JOptionPane.OK_OPTION) return;
         Settings.get().instances.remove(editing);
@@ -225,19 +225,21 @@ public class ProfilesPanel extends JPanel {
 
         public Component getListCellRendererComponent(JList<? extends Instance> l, Instance v, int idx, boolean sel, boolean focus) {
             selected = sel;
-            title.setText(v.name + (v.name.equals(Settings.get().selectedInstance) ? "  • active" : ""));
+            title.setText(v.name + (v.name.equals(Settings.get().selectedInstance) ? "  • " + Ui.tr("active") : ""));
             title.setForeground(Theme.TEXT);
-            sub.setText("Minecraft " + v.mcVersion + "  •  " + (v.fabric() ? "Fabric" : "Vanilla"));
+            sub.setText(Ui.tr("Minecraft ") + v.mcVersion + "  •  " + (v.fabric() ? "Fabric" : "Vanilla"));
             return this;
         }
 
         @Override protected void paintComponent(Graphics g0) {
             Graphics2D g = (Graphics2D) g0.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setColor(selected ? new Color(0x2A2450) : Theme.CARD);
+            g.setColor(Theme.CARD);
+            g.fillRoundRect(0, 2, getWidth(), getHeight() - 4, 12, 12);
+            if (selected) g.setColor(Theme.SELECT);
             g.fillRoundRect(0, 2, getWidth(), getHeight() - 4, 12, 12);
             if (selected) {
-                g.setColor(Theme.ACCENT);
+                g.setColor(Color.WHITE);
                 g.fillRoundRect(0, 2, 4, getHeight() - 4, 4, 4);
             }
             g.dispose();

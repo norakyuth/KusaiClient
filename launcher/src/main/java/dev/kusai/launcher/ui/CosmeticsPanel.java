@@ -21,7 +21,7 @@ public class CosmeticsPanel extends JPanel {
     private final JLabel skinPreview = new JLabel();
     private final JLabel avatarPreview = new JLabel();
     private final JLabel accountName = new JLabel();
-    private final JComboBox<String> model = new JComboBox<>(new String[]{"Classic (wide arms)", "Slim (thin arms)"});
+    private final JComboBox<String> model = new JComboBox<>(new String[]{Ui.tr("Classic (wide arms)"), Ui.tr("Slim (thin arms)")});
     private boolean refreshing;
 
     public CosmeticsPanel(MainFrame frame) {
@@ -121,7 +121,7 @@ public class CosmeticsPanel extends JPanel {
         refreshing = true;
         buildCapes();
         Account a = Settings.get().account();
-        accountName.setText(a == null ? "No account yet" : a.username);
+        accountName.setText(a == null ? Ui.tr("No account yet") : a.username);
         model.setSelectedIndex(a != null && "slim".equals(a.skinModel) ? 1 : 0);
         model.setEnabled(a != null);
         refreshing = false;
@@ -132,7 +132,7 @@ public class CosmeticsPanel extends JPanel {
         }, imgs -> {
             avatarPreview.setIcon(new ImageIcon(imgs[0]));
             skinPreview.setIcon(imgs[1] == null ? null : new ImageIcon(imgs[1]));
-            skinPreview.setText(imgs[1] == null ? "<html><center>Default<br>skin</center></html>" : null);
+            skinPreview.setText(imgs[1] == null ? "<html><center>" + Ui.tr("Default skin") + "</center></html>" : null);
             skinPreview.setForeground(Theme.MUTED);
         });
     }
@@ -167,7 +167,7 @@ public class CosmeticsPanel extends JPanel {
         b.setPreferredSize(new Dimension(112, 150));
         b.setFocusPainted(false);
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        if (selected) b.setBorder(BorderFactory.createLineBorder(Theme.ACCENT, 2, true));
+        if (selected) b.setBorder(BorderFactory.createLineBorder(Color.WHITE, 2, true));
         b.addActionListener(e -> {
             Settings.get().selectedCape = id;
             Settings.get().save();
@@ -199,7 +199,7 @@ public class CosmeticsPanel extends JPanel {
             boolean slim = model.getSelectedIndex() == 1;
             if (a.premium()) {
                 Object[] opts = {"Upload to my Minecraft account", "Only in Kusai", "Cancel"};
-                int r = JOptionPane.showOptionDialog(this, "Upload this skin to your real Minecraft account?\nEveryone on every server will see it.",
+                int r = JOptionPane.showOptionDialog(this, Ui.tr("Upload this skin to your real Minecraft account?\nEveryone on every server will see it."),
                         "Change skin", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, opts, opts[0]);
                 if (r == 2 || r < 0) return;
                 if (r == 0) {

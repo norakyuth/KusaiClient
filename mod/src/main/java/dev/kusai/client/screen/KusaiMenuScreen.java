@@ -80,8 +80,14 @@ public class KusaiMenuScreen extends Screen {
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.renderBackground(ctx, mouseX, mouseY, delta);
         int accent = KusaiClient.config.accentColor | 0xFF000000;
-        ctx.fill(panelX, panelY, panelX + panelW, panelY + panelH, 0xE0101018);
-        ctx.fill(panelX, panelY, panelX + panelW, panelY + 2, accent);
+        // breathing white aura around the panel
+        float pulse = 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 600.0);
+        for (int i = 8; i > 0; i -= 2) {
+            int a = (int) ((10 + 14 * pulse) * (1f - i / 9f));
+            ctx.fill(panelX - i, panelY - i, panelX + panelW + i, panelY + panelH + i, (a << 24) | 0xFFFFFF);
+        }
+        ctx.fill(panelX, panelY, panelX + panelW, panelY + panelH, 0xF0000000);
+        ctx.fill(panelX, panelY, panelX + panelW, panelY + 2, ((int) (150 + 105 * pulse) << 24) | 0xFFFFFF);
         ctx.drawTextWithShadow(textRenderer, Text.literal(KusaiClient.NAME), panelX + 10, panelY + 10, accent);
         ctx.drawTextWithShadow(textRenderer, Text.literal("HUD Modules"), panelX + 10, panelY + 22, 0xFFAAAAAA);
         ctx.drawTextWithShadow(textRenderer, Text.literal("Features"), panelX + 20 + (panelW - 30) / 2, panelY + 22, 0xFFAAAAAA);

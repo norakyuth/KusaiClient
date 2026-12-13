@@ -27,7 +27,7 @@ public class ContentPanel extends JPanel {
     private final JComboBox<Instance> target = new JComboBox<>();
     private final DefaultListModel<Project> results = new DefaultListModel<>();
     private final JList<Project> resultList = new JList<>(results);
-    private final JLabel resultStatus = new JLabel(" ");
+    private final JLabel resultStatus = new JLabel(Ui.tr(" "));
     private final JProgressBar bar = new JProgressBar(0, 1000);
     private final Map<String, ImageIcon> icons = new ConcurrentHashMap<>();
     private final ExecutorService iconPool = Executors.newFixedThreadPool(4, r -> { Thread t = new Thread(r); t.setDaemon(true); return t; });
@@ -47,8 +47,8 @@ public class ContentPanel extends JPanel {
 
         JTabbedPane tabs = new JTabbedPane();
         tabs.putClientProperty("JTabbedPane.tabType", "card");
-        tabs.addTab("Browse", browseTab());
-        tabs.addTab("Installed", installedTab());
+        tabs.addTab(Ui.tr("Browse"), browseTab());
+        tabs.addTab(Ui.tr("Installed"), installedTab());
         tabs.addChangeListener(e -> { if (tabs.getSelectedIndex() == 1) loadInstalled(); });
         page.add(tabs, BorderLayout.CENTER);
     }
@@ -63,7 +63,7 @@ public class ContentPanel extends JPanel {
         GridBagConstraints c = new GridBagConstraints();
         c.insets = new Insets(0, 0, 0, 8);
         c.fill = GridBagConstraints.HORIZONTAL;
-        query.putClientProperty("JTextField.placeholderText", "Search… (leave empty for the most popular)");
+        query.putClientProperty("JTextField.placeholderText", Ui.tr("Search… (leave empty for the most popular)"));
         query.putClientProperty("JTextField.showClearButton", true);
         query.addActionListener(e -> search(true));
         query.setColumns(18);
@@ -131,7 +131,7 @@ public class ContentPanel extends JPanel {
             JLabel l = new JLabel((disabled ? "○  " : "●  ") + n.replace(".disabled", "") + (disabled ? "   (disabled)" : ""));
             l.setBorder(new EmptyBorder(8, 12, 8, 12));
             l.setOpaque(true);
-            l.setBackground(sel ? new Color(0x2A2450) : Theme.CARD);
+            l.setBackground(sel ? Theme.SELECT_SOLID : Theme.CARD_SOLID);
             l.setForeground(disabled ? Theme.MUTED : Theme.TEXT);
             return l;
         });
@@ -172,7 +172,7 @@ public class ContentPanel extends JPanel {
         ContentType t = (ContentType) type.getSelectedItem();
         Instance inst = (Instance) target.getSelectedItem();
         String q = query.getText().trim();
-        resultStatus.setText("Searching " + src.name() + "…");
+        resultStatus.setText(Ui.tr("Searching ") + src.name() + "…");
         int off = offset;
         Ui.async(this, () -> src.search(t, q, inst, off), list -> {
             for (Project pr : list) {
@@ -180,9 +180,9 @@ public class ContentPanel extends JPanel {
                 loadIcon(pr);
             }
             offset += list.size();
-            resultStatus.setText(results.isEmpty() ? "Nothing found for this version. Try another search or version."
+            resultStatus.setText(results.isEmpty() ? Ui.tr("Nothing found for this version. Try another search or version.")
                     : results.size() + " results from " + src.name() + (t == ContentType.MODPACK ? " • a modpack becomes a new profile" : " for Minecraft " + (inst == null ? "" : inst.mcVersion)));
-        }, () -> resultStatus.setText(" "));
+        }, () -> resultStatus.setText(Ui.tr(" ")));
     }
 
     private void loadIcon(Project p) {
@@ -209,17 +209,17 @@ public class ContentPanel extends JPanel {
             public void progress(double f) { SwingUtilities.invokeLater(() -> bar.setValue((int) (f * 1000))); }
             public void log(String l) {}
         };
-        resultStatus.setText("Installing " + pr.title() + "…");
+        resultStatus.setText(Ui.tr("Installing ") + pr.title() + "…");
         Ui.async(this, () -> src.install(pr, inst, p), created -> {
             bar.setValue(0);
             if (created != null) {
-                resultStatus.setText("Modpack installed as a new profile: " + created.name);
+                resultStatus.setText(Ui.tr("Modpack installed as a new profile: ") + created.name);
                 Ui.info(this, "\"" + created.name + "\" was added as a new profile (Minecraft " + created.mcVersion + ").\nIt is now selected on the Play screen.");
                 refresh();
             } else {
-                resultStatus.setText("✔ Installed " + pr.title() + " into " + inst.name);
+                resultStatus.setText(Ui.tr("✔ Installed ") + pr.title() + " into " + inst.name);
             }
-        }, () -> { bar.setValue(0); resultStatus.setText("Install failed."); });
+        }, () -> { bar.setValue(0); resultStatus.setText(Ui.tr("Install failed.")); });
     }
 
     // ---- Installed tab ----
@@ -255,7 +255,7 @@ public class ContentPanel extends JPanel {
     private void deleteSelected() {
         Path f = installedList.getSelectedValue();
         if (f == null) return;
-        if (JOptionPane.showConfirmDialog(this, "Delete " + f.getFileName() + "?", "Delete", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+        if (JOptionPane.showConfirmDialog(this, Ui.tr("Delete ") + f.getFileName() + "?", "Delete", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
         try {
             if (Files.isDirectory(f)) {
                 try (Stream<Path> w = Files.walk(f)) { w.sorted(Comparator.reverseOrder()).forEach(x -> x.toFile().delete()); }
@@ -293,7 +293,7 @@ public class ContentPanel extends JPanel {
             title.setFont(Theme.font(Font.BOLD, 14f));
             title.setForeground(Theme.TEXT);
             meta.setForeground(Theme.MUTED);
-            desc.setForeground(new Color(0xB8BDCB));
+            desc.setForeground(Theme.LOG_TEXT);
             JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
             top.setOpaque(false);
             top.add(title);
@@ -311,7 +311,7 @@ public class ContentPanel extends JPanel {
             ImageIcon ic = p.iconUrl() == null ? null : icons.get(p.iconUrl());
             icon.setIcon(ic != null ? ic : Icons.of("content", 48, Theme.BORDER));
             title.setText(p.title());
-            meta.setText("by " + p.author() + "  •  " + downloads(p.downloads()) + " downloads");
+            meta.setText(Ui.tr("by ") + p.author() + "  •  " + downloads(p.downloads()) + " downloads");
             String d = p.description().length() > 140 ? p.description().substring(0, 137) + "…" : p.description();
             desc.setText(d);
             return this;
@@ -320,7 +320,9 @@ public class ContentPanel extends JPanel {
         @Override protected void paintComponent(Graphics g0) {
             Graphics2D g = (Graphics2D) g0.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setColor(selected ? new Color(0x2A2450) : Theme.CARD);
+            g.setColor(Theme.CARD);
+            g.fillRoundRect(0, 3, getWidth(), getHeight() - 6, 14, 14);
+            if (selected) g.setColor(Theme.SELECT);
             g.fillRoundRect(0, 3, getWidth(), getHeight() - 6, 14, 14);
             g.dispose();
         }

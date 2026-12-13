@@ -11,7 +11,7 @@ public class SettingsPanel extends JPanel {
     private final JLabel ramLabel = new JLabel();
     private final JTextField javaPath = new JTextField();
     private final JTextField jvmArgs = new JTextField();
-    private final JCheckBox minimize = new JCheckBox("Minimize the launcher while playing");
+    private final JCheckBox minimize = new JCheckBox(Ui.tr("Minimize the launcher while playing"));
     private final JTextField clientId = new JTextField();
     private final JPasswordField cfKey = new JPasswordField();
 
@@ -20,6 +20,7 @@ public class SettingsPanel extends JPanel {
         JPanel page = Ui.page("Settings", null);
         add(page);
         Settings s = Settings.get();
+        JPanel appearance = appearanceCard(frame, s);
 
         long totalMb = totalMemoryMb();
         int max = (int) Math.max(4096, Math.min(32768, totalMb - 1024));
@@ -34,7 +35,7 @@ public class SettingsPanel extends JPanel {
         ramRow.add(ramLabel, BorderLayout.EAST);
 
         javaPath.setText(s.javaPath);
-        javaPath.putClientProperty("JTextField.placeholderText", "Automatic (recommended): the right Java is downloaded for each version");
+        javaPath.putClientProperty("JTextField.placeholderText", Ui.tr("Automatic (recommended): the right Java is downloaded for each version"));
         JButton browse = Ui.button("Browse…", null);
         browse.addActionListener(e -> {
             JFileChooser fc = new JFileChooser();
@@ -59,7 +60,7 @@ public class SettingsPanel extends JPanel {
                 .full(minimize), BorderLayout.CENTER);
 
         clientId.setText(s.microsoftClientId);
-        clientId.putClientProperty("JTextField.placeholderText", "Application (client) ID, e.g. 00000000-0000-0000-0000-000000000000");
+        clientId.putClientProperty("JTextField.placeholderText", Ui.tr("Application (client) ID, e.g. 00000000-0000-0000-0000-000000000000"));
         JButton azure = Ui.button("Open Azure portal", null);
         azure.addActionListener(e -> Ui.browse("https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"));
         JButton review = Ui.button("Request Minecraft API access", null);
@@ -117,7 +118,7 @@ public class SettingsPanel extends JPanel {
         JPanel col = new JPanel();
         col.setLayout(new BoxLayout(col, BoxLayout.Y_AXIS));
         col.setOpaque(false);
-        for (JComponent c : new JComponent[]{game, ms, cf}) {
+        for (JComponent c : new JComponent[]{appearance, game, ms, cf}) {
             c.setAlignmentX(LEFT_ALIGNMENT);
             col.add(c);
             col.add(Box.createVerticalStrut(14));
@@ -128,6 +129,72 @@ public class SettingsPanel extends JPanel {
         wrap.setOpaque(false);
         wrap.add(col, BorderLayout.NORTH);
         page.add(Ui.scroll(wrap), BorderLayout.CENTER);
+    }
+
+    private JPanel appearanceCard(MainFrame frame, Settings s) {
+        JComboBox<dev.kusai.launcher.core.I18n.Language> lang = new JComboBox<>(dev.kusai.launcher.core.I18n.LANGUAGES.toArray(new dev.kusai.launcher.core.I18n.Language[0]));
+        lang.setMaximumRowCount(14);
+        lang.setRenderer(new DefaultListCellRenderer() {
+            @Override public Component getListCellRendererComponent(JList<?> l, Object v, int i, boolean sel, boolean f) {
+                super.getListCellRendererComponent(l, v, i, sel, f);
+                if (v instanceof dev.kusai.launcher.core.I18n.Language lg) setFont(dev.kusai.launcher.core.I18n.fontFor(lg, 13f));
+                return this;
+            }
+        });
+        lang.setSelectedItem(dev.kusai.launcher.core.I18n.find(s.language));
+        lang.addActionListener(e -> {
+            var chosen = (dev.kusai.launcher.core.I18n.Language) lang.getSelectedItem();
+            if (chosen == null || chosen.code().equals(s.language)) return;
+            s.language = chosen.code();
+            s.save();
+            frame.restartUi();
+        });
+
+        String[] modeIds = {"aura", "image_aura", "image"};
+        JComboBox<String> mode = new JComboBox<>(new String[]{Ui.tr("Animated aura"), Ui.tr("My picture + aura"), Ui.tr("My picture only")});
+        mode.setSelectedIndex(Math.max(0, java.util.Arrays.asList(modeIds).indexOf(s.backgroundMode)));
+        JLabel picName = Ui.muted(s.backgroundImage == null || s.backgroundImage.isBlank() ? "No picture chosen" : new java.io.File(s.backgroundImage).getName());
+        JButton choose = Ui.button("Choose picture or GIF\u2026", "folder");
+        JSlider dim = new JSlider(0, 90, s.backgroundDim);
+        dim.addChangeListener(e -> { s.backgroundDim = dim.getValue(); frame.repaint(); if (!dim.getValueIsAdjusting()) s.save(); });
+        mode.addActionListener(e -> {
+            s.backgroundMode = modeIds[mode.getSelectedIndex()];
+            if (!s.backgroundMode.equals("aura") && (s.backgroundImage == null || s.backgroundImage.isBlank())) choose.doClick();
+            s.save();
+            frame.repaint();
+        });
+        choose.addActionListener(e -> {
+            JFileChooser fc = new JFileChooser();
+            fc.setDialogTitle(Ui.tr("Choose a background picture"));
+            fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("PNG, JPG, GIF", "png", "jpg", "jpeg", "gif"));
+            if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+            try {
+                java.io.File f = fc.getSelectedFile();
+                java.nio.file.Path dest = dev.kusai.launcher.core.Dirs.ensure(dev.kusai.launcher.core.Dirs.ROOT.resolve("backgrounds")).resolve(System.currentTimeMillis() + "-" + f.getName());
+                java.nio.file.Files.copy(f.toPath(), dest);
+                s.backgroundImage = dest.toAbsolutePath().toString();
+                if (s.backgroundMode.equals("aura")) { s.backgroundMode = "image_aura"; mode.setSelectedIndex(1); }
+                s.save();
+                picName.setText(f.getName());
+                frame.repaint();
+            } catch (Exception ex) {
+                Ui.error(this, ex);
+            }
+        });
+        JPanel picRow = new JPanel(new BorderLayout(10, 0));
+        picRow.setOpaque(false);
+        picRow.add(choose, BorderLayout.WEST);
+        picRow.add(picName, BorderLayout.CENTER);
+
+        JPanel card = Ui.card();
+        card.setLayout(new BorderLayout(0, 8));
+        card.add(Ui.heading("Appearance"), BorderLayout.NORTH);
+        card.add(new Ui.Form()
+                .add("Language", lang)
+                .add("Background", mode)
+                .add("Picture", picRow)
+                .add("Darken picture", dim), BorderLayout.CENTER);
+        return card;
     }
 
     private static long totalMemoryMb() {

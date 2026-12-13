@@ -16,5 +16,5 @@ public enum ContentType {
         this.curseforgeClass = curseforgeClass;
     }
 
-    @Override public String toString() { return label; }
+    @Override public String toString() { return dev.kusai.launcher.core.I18n.tr(label); }
 }

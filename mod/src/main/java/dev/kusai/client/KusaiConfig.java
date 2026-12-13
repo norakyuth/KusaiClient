@@ -26,7 +26,7 @@ public class KusaiConfig {
     public boolean zoomSmoothCamera = true;
     public float zoomFactor = 4.0f;
     public boolean hudBackground = true;
-    public int accentColor = 0xFF7C5CFF;
+    public int accentColor = 0xFFFFFFFF;
     public boolean showCape = true;
     public boolean showCustomSkin = true;
 

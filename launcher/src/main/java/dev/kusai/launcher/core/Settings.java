@@ -17,7 +17,11 @@ public class Settings {
     public String curseforgeApiKey = "";
     public boolean closeOnLaunch = false;
     public boolean showSnapshots = false;
-    public String selectedCape = "kusai";    // built-in id, "custom:<path>", or "none"
+    public String selectedCape = "kusai";
+    public String language = "en";
+    public String backgroundMode = "aura";    // aura | image | image_aura
+    public String backgroundImage = "";       // picture or animated GIF for the launcher background
+    public int backgroundDim = 45;            // how much to darken the picture, 0-90 %    // built-in id, "custom:<path>", or "none"
 
     public List<Account> accounts = new ArrayList<>();
     public int selectedAccount = -1;

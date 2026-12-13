@@ -51,8 +51,8 @@ public class AccountsPanel extends JPanel {
 
         JPanel help = Ui.card();
         help.setLayout(new BorderLayout());
-        help.add(Ui.para("<b style='color:#E8EAF0'>Premium</b> is your bought Minecraft account: play on any server, including Hypixel and other online-mode servers. "
-                + "<br><br><b style='color:#E8EAF0'>Cracked</b> needs only a username: singleplayer, LAN, and servers that allow cracked players "
+        help.add(Ui.para("<b style='color:#FFFFFF'>Premium</b> is your bought Minecraft account: play on any server, including Hypixel and other online-mode servers. "
+                + "<br><br><b style='color:#FFFFFF'>Cracked</b> needs only a username: singleplayer, LAN, and servers that allow cracked players "
                 + "(\"online-mode=false\"), like the servers you make in My Servers with \"Allow cracked accounts\" on.", 640));
 
         JPanel body = new JPanel(new BorderLayout(0, 12));
@@ -83,7 +83,7 @@ public class AccountsPanel extends JPanel {
     }
 
     private void addCracked() {
-        String name = JOptionPane.showInputDialog(this, "Username (3-16 letters, numbers or _):", "Add cracked account", JOptionPane.PLAIN_MESSAGE);
+        String name = JOptionPane.showInputDialog(this, Ui.tr("Username (3-16 letters, numbers or _):"), "Add cracked account", JOptionPane.PLAIN_MESSAGE);
         if (name == null) return;
         name = name.trim();
         if (!name.matches("[A-Za-z0-9_]{3,16}")) {
@@ -96,18 +96,18 @@ public class AccountsPanel extends JPanel {
     private void addPremium() {
         String clientId = Settings.get().microsoftClientId;
         if (clientId == null || clientId.isBlank()) {
-            int r = JOptionPane.showConfirmDialog(this, "Premium login needs a one-time setup: a free Microsoft app ID.\nOpen Settings to set it up now?",
+            int r = JOptionPane.showConfirmDialog(this, Ui.tr("Premium login needs a one-time setup: a free Microsoft app ID.\nOpen Settings to set it up now?"),
                     "Premium login", JOptionPane.YES_NO_OPTION);
             if (r == JOptionPane.YES_OPTION) frame.show("settings");
             return;
         }
-        JDialog dlg = new JDialog(SwingUtilities.getWindowAncestor(this), "Sign in with Microsoft", Dialog.ModalityType.APPLICATION_MODAL);
+        JDialog dlg = new JDialog(SwingUtilities.getWindowAncestor(this), Ui.tr("Sign in with Microsoft"), Dialog.ModalityType.APPLICATION_MODAL);
         JPanel p = new JPanel(new BorderLayout(0, 14));
         p.setBorder(new EmptyBorder(22, 26, 22, 26));
-        JLabel msg = new JLabel("Getting a sign-in code…");
-        JLabel code = new JLabel(" ");
+        JLabel msg = new JLabel(Ui.tr("Getting a sign-in code…"));
+        JLabel code = new JLabel(Ui.tr(" "));
         code.setFont(Theme.font(Font.BOLD, 34f));
-        code.setForeground(Theme.ACCENT_2);
+        code.setForeground(Color.WHITE);
         code.setHorizontalAlignment(SwingConstants.CENTER);
         JLabel status = Ui.muted(" ");
         JButton copyOpen = Ui.primary("Copy code & open browser", null);
@@ -130,9 +130,9 @@ public class AccountsPanel extends JPanel {
             try {
                 MicrosoftAuth.DeviceCode dc = MicrosoftAuth.startDeviceCode(clientId);
                 SwingUtilities.invokeLater(() -> {
-                    msg.setText("<html>Go to <b>" + dc.verificationUri() + "</b> and enter this code:</html>");
+                    msg.setText(Ui.tr("<html>Go to <b>") + dc.verificationUri() + "</b> and enter this code:</html>");
                     code.setText(dc.userCode());
-                    status.setText("Waiting for you to sign in…");
+                    status.setText(Ui.tr("Waiting for you to sign in…"));
                     copyOpen.setEnabled(true);
                     copyOpen.addActionListener(e -> {
                         Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(dc.userCode()), null);
@@ -162,7 +162,7 @@ public class AccountsPanel extends JPanel {
     private void remove() {
         Account a = list.getSelectedValue();
         if (a == null) return;
-        if (JOptionPane.showConfirmDialog(this, "Remove " + a.username + "?", "Remove account", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+        if (JOptionPane.showConfirmDialog(this, Ui.tr("Remove ") + a.username + "?", "Remove account", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
         Settings s = Settings.get();
         Account active = s.account();
         s.accounts.remove(a);
@@ -195,16 +195,18 @@ public class AccountsPanel extends JPanel {
             icon.setIcon(avatars.get(a));
             icon.setPreferredSize(new Dimension(44, 44));
             boolean active = idx == Settings.get().selectedAccount;
-            name.setText(a.username + (active ? "   ✔ in use" : ""));
-            sub.setText(a.premium() ? "Premium • Microsoft account" : "Cracked • offline account");
-            sub.setForeground(a.premium() ? Theme.GOOD : Theme.MUTED);
+            name.setText(a.username + (active ? "   ✔ " + Ui.tr("in use") : ""));
+            sub.setText(Ui.tr(a.premium() ? "Premium • Microsoft account" : "Cracked • offline account"));
+            sub.setForeground(a.premium() ? Color.WHITE : Theme.MUTED);
             return this;
         }
 
         @Override protected void paintComponent(Graphics g0) {
             Graphics2D g = (Graphics2D) g0.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setColor(selected ? new Color(0x2A2450) : Theme.CARD);
+            g.setColor(Theme.CARD);
+            g.fillRoundRect(0, 3, getWidth(), getHeight() - 6, 14, 14);
+            if (selected) g.setColor(Theme.SELECT);
             g.fillRoundRect(0, 3, getWidth(), getHeight() - 6, 14, 14);
             g.dispose();
         }

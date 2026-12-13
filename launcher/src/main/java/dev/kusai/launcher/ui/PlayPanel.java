@@ -14,9 +14,9 @@ public class PlayPanel extends JPanel {
     private final JComboBox<Instance> profileBox = new JComboBox<>();
     private final JComboBox<Account> accountBox = new JComboBox<>();
     private final JLabel avatar = new JLabel();
-    private final JButton playButton = new JButton("PLAY");
+    private final JButton playButton = new AuraButton(Ui.tr("PLAY"));
     private final JProgressBar bar = new JProgressBar(0, 1000);
-    private final JLabel status = new JLabel("Ready");
+    private final JLabel status = new JLabel(Ui.tr("Ready"));
     private final JTextArea log = new JTextArea();
     private final JScrollPane logScroll;
     private final JLabel info = new JLabel();
@@ -26,23 +26,36 @@ public class PlayPanel extends JPanel {
     public PlayPanel(MainFrame frame) {
         super(new BorderLayout());
         this.frame = frame;
-        setBackground(Theme.BG);
+        setOpaque(false);
 
-        Hero hero = new Hero();
-        hero.setLayout(new BorderLayout());
-        hero.setPreferredSize(new Dimension(0, 300));
-        JPanel heroText = new JPanel(new GridLayout(0, 1));
-        heroText.setOpaque(false);
-        heroText.setBorder(new EmptyBorder(0, 36, 36, 0));
-        JLabel t1 = new JLabel("KusaiClient");
-        t1.setFont(Theme.font(Font.BOLD, 44f));
-        t1.setForeground(Color.WHITE);
-        JLabel t2 = new JLabel("Smooth. Fast. Yours. HUD, zoom, capes and FPS boost built in.");
+        JPanel hero = new JPanel();
+        hero.setOpaque(false);
+        hero.setLayout(new BoxLayout(hero, BoxLayout.Y_AXIS));
+        hero.setBorder(new EmptyBorder(46, 0, 20, 0));
+        JLabel tag = new JLabel(Ui.tr("MINECRAFT CLIENT"));
+        tag.setFont(Theme.font(Font.BOLD, 11f).deriveFont(java.util.Map.of(java.awt.font.TextAttribute.TRACKING, 0.35f)));
+        tag.setForeground(Theme.MUTED);
+        tag.setBorder(new EmptyBorder(0, 42, 0, 0));
+        JPanel t1 = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        t1.setOpaque(false);
+        t1.setBorder(new EmptyBorder(0, 4, 0, 0));
+        PixelTitle big = new PixelTitle("KUSAI", 13, 1, true);
+        t1.add(big);
+        JPanel clientCol = new JPanel();
+        clientCol.setOpaque(false);
+        clientCol.setLayout(new BoxLayout(clientCol, BoxLayout.Y_AXIS));
+        clientCol.add(Box.createVerticalStrut(13 * 3 + 13 * 7 - 5 * 7 - 2));
+        clientCol.add(new PixelTitle("CLIENT", 5, 1, false));
+        t1.add(clientCol);
+        t1.setMaximumSize(new Dimension(Integer.MAX_VALUE, big.getPreferredSize().height));
+        JLabel t2 = new JLabel(Ui.tr("Smooth. Fast. Yours.  HUD, zoom, capes and FPS boost built in."));
         t2.setFont(Theme.font(Font.PLAIN, 15f));
-        t2.setForeground(new Color(255, 255, 255, 200));
-        heroText.add(t1);
-        heroText.add(t2);
-        hero.add(heroText, BorderLayout.SOUTH);
+        t2.setForeground(new Color(255, 255, 255, 190));
+        t2.setBorder(new EmptyBorder(0, 40, 0, 0));
+        for (JComponent comp : new JComponent[]{tag, t1, t2}) {
+            comp.setAlignmentX(LEFT_ALIGNMENT);
+            hero.add(comp);
+        }
         add(hero, BorderLayout.NORTH);
 
         // Launch bar
@@ -68,37 +81,29 @@ public class PlayPanel extends JPanel {
         profRow.setOpaque(false);
         profRow.add(profileBox, BorderLayout.CENTER);
         JButton change = Ui.button("Change", "versions");
-        change.setToolTipText("Change the Minecraft version or make a new profile");
+        change.setToolTipText(Ui.tr("Change the Minecraft version or make a new profile"));
         change.addActionListener(e -> frame.show("versions"));
         profRow.add(change, BorderLayout.EAST);
         launch.add(profRow, c);
 
-        playButton.setFont(Theme.font(Font.BOLD, 20f));
-        playButton.setIcon(Icons.of("play", 20, Color.WHITE));
-        playButton.setIconTextGap(10);
-        playButton.setForeground(Color.WHITE);
-        playButton.setBackground(Theme.ACCENT);
-        playButton.putClientProperty("JButton.buttonType", "default");
-        playButton.setPreferredSize(new Dimension(210, 60));
-        playButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         playButton.addActionListener(e -> play());
         c.gridx = 3; c.gridy = 0; c.gridheight = 2; c.weightx = 0; c.fill = GridBagConstraints.NONE;
         launch.add(playButton, c);
 
         // Progress + log
         bar.setPreferredSize(new Dimension(0, 6));
-        bar.setForeground(Theme.ACCENT);
+        bar.setForeground(Color.WHITE);
         status.setForeground(Theme.MUTED);
         info.setForeground(Theme.MUTED);
         log.setEditable(false);
         log.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
-        log.setBackground(new Color(0x0B0D12));
-        log.setForeground(new Color(0xB8BDCB));
+        log.setBackground(Theme.LOG_BG);
+        log.setForeground(Theme.LOG_TEXT);
         log.setBorder(new EmptyBorder(8, 10, 8, 10));
         logScroll = new JScrollPane(log);
         logScroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER));
         logScroll.setVisible(false);
-        JToggleButton showLog = new JToggleButton("Show game log");
+        JToggleButton showLog = new JToggleButton(Ui.tr("Show game log"));
         showLog.addActionListener(e -> { logScroll.setVisible(showLog.isSelected()); revalidate(); });
         JButton folder = Ui.button("Open profile folder", "folder");
         folder.addActionListener(e -> { Instance i = (Instance) profileBox.getSelectedItem(); if (i != null) Ui.open(i.dir().toFile()); });
@@ -166,12 +171,12 @@ public class PlayPanel extends JPanel {
 
     private void updateInfo() {
         Instance i = (Instance) profileBox.getSelectedItem();
-        if (i == null) { info.setText(""); return; }
+        if (i == null) { info.setText(Ui.tr("")); return; }
         boolean full = i.fabric() && Settings.CLIENT_MC_VERSION.equals(i.mcVersion);
         String features = full ? "Kusai HUD, zoom, capes" + (i.performancePack ? " + FPS boost pack" : "")
                 : i.fabric() ? (i.performancePack ? "FPS boost pack (Kusai HUD and capes need " + Settings.CLIENT_MC_VERSION + ")" : "Kusai HUD and capes need " + Settings.CLIENT_MC_VERSION)
                 : "Vanilla: no mods (choose Fabric for the FPS boost pack)";
-        info.setText("<html>Minecraft <b>" + i.mcVersion + "</b> • " + (i.fabric() ? "Fabric" : "Vanilla") + " • " + features + "</html>");
+        info.setText(Ui.tr("<html>Minecraft <b>") + i.mcVersion + "</b> • " + (i.fabric() ? "Fabric" : "Vanilla") + " • " + features + "</html>");
     }
 
     private void play() {
@@ -185,29 +190,31 @@ public class PlayPanel extends JPanel {
         }
         if (inst == null) return;
         playButton.setEnabled(false);
-        playButton.setText("LAUNCHING…");
-        log.setText("");
+        playButton.setText(Ui.tr("LAUNCHING…"));
+        log.setText(Ui.tr(""));
         Progress p = progress();
         Ui.async(this, () -> GameLauncher.launch(inst, acc, p), proc -> {
             game = proc;
-            playButton.setText("PLAYING");
-            status.setText("Minecraft is running. Press Right Shift in game for the Kusai menu.");
+            Aura.setPaused(true); // no launcher animation while you play: all power goes to the game
+            playButton.setText(Ui.tr("PLAYING"));
+            status.setText(Ui.tr("Minecraft is running. Press Right Shift in game for the Kusai menu."));
             bar.setValue(1000);
             if (Settings.get().closeOnLaunch) frame.setState(Frame.ICONIFIED);
             new Thread(() -> {
                 try { proc.waitFor(); } catch (InterruptedException ignored) {}
                 SwingUtilities.invokeLater(() -> {
                     playButton.setEnabled(true);
-                    playButton.setText("PLAY");
+                    playButton.setText(Ui.tr("PLAY"));
                     int code = proc.exitValue();
-                    status.setText(code == 0 ? "Game closed." : "Game closed with an error (code " + code + "). Open the game log for details.");
+                    status.setText(code == 0 ? Ui.tr("Game closed.") : Ui.tr("Game closed with an error (code ") + code + "). Open the game log for details.");
                     bar.setValue(0);
                     frame.setState(Frame.NORMAL);
+                    Aura.setPaused(false);
                 });
             }).start();
         }, () -> {
             launchFailed();
-            status.setText("Launch failed.");
+            status.setText(Ui.tr("Launch failed."));
         });
     }
 
@@ -227,37 +234,12 @@ public class PlayPanel extends JPanel {
         };
     }
 
-    private void launchFailed() {
-        playButton.setEnabled(true);
-        playButton.setText("PLAY");
+    public boolean isGameRunning() {
+        return game != null && game.isAlive();
     }
 
-    /** Animated-looking banner painted with light ribbons. */
-    private static class Hero extends JPanel {
-        @Override protected void paintComponent(Graphics g0) {
-            Graphics2D g = (Graphics2D) g0.create();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            int w = getWidth(), h = getHeight();
-            g.setPaint(new GradientPaint(0, 0, new Color(0x160C3A), w, h, new Color(0x05242B)));
-            g.fillRect(0, 0, w, h);
-            Color[] cols = {new Color(124, 92, 255, 120), new Color(34, 211, 238, 100), new Color(52, 211, 153, 80), new Color(236, 72, 153, 60)};
-            for (int i = 0; i < cols.length; i++) {
-                g.setColor(cols[i]);
-                g.setStroke(new BasicStroke(40 + i * 10, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                Path2D p = new Path2D.Float();
-                p.moveTo(-50, h * (0.55 + i * 0.08));
-                p.curveTo(w * 0.3, h * (0.05 + i * 0.12), w * 0.6, h * (0.9 - i * 0.1), w + 50, h * (0.25 + i * 0.1));
-                g.draw(p);
-            }
-            java.util.Random r = new java.util.Random(11);
-            for (int i = 0; i < 70; i++) {
-                g.setColor(new Color(255, 255, 255, 60 + r.nextInt(150)));
-                int s = 1 + r.nextInt(2);
-                g.fillOval(r.nextInt(Math.max(1, w)), r.nextInt(Math.max(1, (int) (h * 0.6))), s, s);
-            }
-            g.setPaint(new GradientPaint(0, h * 0.5f, new Color(0, 0, 0, 0), 0, h, Theme.BG));
-            g.fillRect(0, h / 2, w, h - h / 2 + 1);
-            g.dispose();
-        }
+    private void launchFailed() {
+        playButton.setEnabled(true);
+        playButton.setText(Ui.tr("PLAY"));
     }
 }

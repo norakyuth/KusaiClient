@@ -17,13 +17,16 @@ public class Main {
         System.setProperty("awt.useSystemAAFontSettings", "on");
         System.setProperty("flatlaf.menuBarEmbedded", "true");
         Dirs.ensure(Dirs.ROOT);
+        dev.kusai.launcher.core.I18n.load(dev.kusai.launcher.core.Settings.get().language);
+        UIManager.put("defaultFont", new javax.swing.plaf.FontUIResource(dev.kusai.launcher.core.I18n.fontFamily(), java.awt.Font.PLAIN, 13));
         FlatLaf.setGlobalExtraDefaults(Map.of(
-                "@accentColor", Theme.hex(Theme.ACCENT),
-                "@background", Theme.hex(Theme.BG),
+                "@accentColor", "#FFFFFF",
+                "@background", "#000000",
                 "@foreground", Theme.hex(Theme.TEXT),
-                "@componentBackground", "#1A1D27",
-                "@buttonBackground", "#222634",
-                "@selectionBackground", Theme.hex(Theme.ACCENT)));
+                "@componentBackground", "#121212",
+                "@buttonBackground", "#1A1A1A",
+                "@selectionBackground", "#FFFFFF",
+                "@selectionForeground", "#000000"));
         FlatDarkLaf.setup();
         UIManager.put("Button.arc", 12);
         UIManager.put("Component.arc", 12);
@@ -33,6 +36,24 @@ public class Main {
         UIManager.put("ScrollBar.width", 10);
         UIManager.put("TabbedPane.showTabSeparators", false);
         UIManager.put("Component.focusWidth", 1);
+        UIManager.put("Component.focusColor", new java.awt.Color(255, 255, 255, 90));
+        UIManager.put("Component.borderColor", new java.awt.Color(0x2A2A2A));
+        UIManager.put("Button.borderColor", new java.awt.Color(0x2E2E2E));
+        UIManager.put("Button.hoverBackground", new java.awt.Color(0x262626));
+        UIManager.put("CheckBox.icon.selectedBackground", java.awt.Color.WHITE);
+        UIManager.put("CheckBox.icon.checkmarkColor", java.awt.Color.BLACK);
+        UIManager.put("CheckBox.icon.selectedBorderColor", java.awt.Color.WHITE);
+        UIManager.put("ToggleButton.selectedBackground", new java.awt.Color(255, 255, 255, 34));
+        UIManager.put("ToggleButton.selectedForeground", java.awt.Color.WHITE);
+        UIManager.put("ProgressBar.foreground", java.awt.Color.WHITE);
+        UIManager.put("ProgressBar.background", new java.awt.Color(0x1A1A1A));
+        UIManager.put("Slider.thumbColor", java.awt.Color.WHITE);
+        UIManager.put("Slider.trackValueColor", java.awt.Color.WHITE);
+        UIManager.put("TabbedPane.underlineColor", java.awt.Color.WHITE);
+        UIManager.put("TabbedPane.selectedBackground", new java.awt.Color(0x141414));
+        UIManager.put("TabbedPane.background", java.awt.Color.BLACK);
+        UIManager.put("ScrollBar.thumb", new java.awt.Color(0x3A3A3A));
+        UIManager.put("ScrollBar.track", java.awt.Color.BLACK);
         Runtime.getRuntime().addShutdownHook(new Thread(ServerManager::stopAll));
         SwingUtilities.invokeLater(() -> new MainFrame().setVisible(true));
     }

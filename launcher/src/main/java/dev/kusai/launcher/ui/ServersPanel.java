@@ -22,18 +22,18 @@ public class ServersPanel extends JPanel {
 
     private final JTextField name = new JTextField();
     private final JComboBox<String> version = new JComboBox<>();
-    private final JComboBox<String> type = new JComboBox<>(new String[]{"Vanilla", "Fabric (server mods)"});
+    private final JComboBox<String> type = new JComboBox<>(new String[]{Ui.tr("Vanilla"), Ui.tr("Fabric (server mods)")});
     private final JSpinner ram = new JSpinner(new SpinnerNumberModel(2048, 512, 65536, 512));
     private final JSpinner port = new JSpinner(new SpinnerNumberModel(25565, 1024, 65535, 1));
     private final JSpinner maxPlayers = new JSpinner(new SpinnerNumberModel(10, 1, 500, 1));
     private final JTextField motd = new JTextField();
     private final JComboBox<String> gamemode = new JComboBox<>(new String[]{"survival", "creative", "adventure", "spectator"});
     private final JComboBox<String> difficulty = new JComboBox<>(new String[]{"peaceful", "easy", "normal", "hard"});
-    private final JCheckBox pvp = new JCheckBox("PvP");
-    private final JCheckBox cracked = new JCheckBox("Allow cracked accounts (online-mode off)");
-    private final JCheckBox eula = new JCheckBox("I agree to the Minecraft EULA");
+    private final JCheckBox pvp = new JCheckBox(Ui.tr("PvP"));
+    private final JCheckBox cracked = new JCheckBox(Ui.tr("Allow cracked accounts (online-mode off)"));
+    private final JCheckBox eula = new JCheckBox(Ui.tr("I agree to the Minecraft EULA"));
     private final JButton startStop = Ui.primary("Start server", "play");
-    private final JLabel status = new JLabel(" ");
+    private final JLabel status = new JLabel(Ui.tr(" "));
     private final JLabel joinInfo = new JLabel();
     private final JTextField commandField = new JTextField();
     private ServerConfig editing;
@@ -44,12 +44,21 @@ public class ServersPanel extends JPanel {
         JPanel page = Ui.page("My Servers", "Make your own Minecraft server for free. It runs on this computer while the launcher is open.");
         add(page);
 
+        javax.swing.ListCellRenderer<Object> trRenderer = new DefaultListCellRenderer() {
+            @Override public Component getListCellRendererComponent(JList<?> l, Object v, int i, boolean s, boolean f) {
+                String t = v == null ? "" : v.toString();
+                t = t.isEmpty() ? t : Character.toUpperCase(t.charAt(0)) + t.substring(1);
+                return super.getListCellRendererComponent(l, Ui.tr(t), i, s, f);
+            }
+        };
+        gamemode.setRenderer(trRenderer);
+        difficulty.setRenderer(trRenderer);
         list.setCellRenderer((l, v, i, sel, f) -> {
-            JLabel lab = new JLabel("<html><b>" + v.name + "</b><br><span style='color:#8A90A2'>" + v.mcVersion + " • "
-                    + (v.type.equals("fabric") ? "Fabric" : "Vanilla") + (ServerManager.isRunning(v) ? " • <span style='color:#34D399'>online</span>" : "") + "</span></html>");
+            JLabel lab = new JLabel(Ui.tr("<html><b>") + v.name + "</b><br><span style='color:#8A90A2'>" + v.mcVersion + " • "
+                    + (v.type.equals("fabric") ? "Fabric" : "Vanilla") + (ServerManager.isRunning(v) ? " • <span style='color:#FFFFFF'>\u25CF online</span>" : "") + "</span></html>");
             lab.setBorder(new EmptyBorder(10, 14, 10, 14));
             lab.setOpaque(true);
-            lab.setBackground(sel ? new Color(0x2A2450) : Theme.CARD);
+            lab.setBackground(sel ? Theme.SELECT_SOLID : Theme.CARD_SOLID);
             lab.setForeground(Theme.TEXT);
             return lab;
         });
@@ -66,9 +75,9 @@ public class ServersPanel extends JPanel {
         JPanel eulaRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         eulaRow.setOpaque(false);
         eulaRow.add(eula);
-        JButton readEula = new JButton("read it");
+        JButton readEula = new JButton(Ui.tr("read it"));
         readEula.putClientProperty("JButton.buttonType", "borderless");
-        readEula.setForeground(Theme.ACCENT_2);
+        readEula.setForeground(Color.WHITE);
         readEula.addActionListener(e -> Ui.browse("https://aka.ms/MinecraftEULA"));
         eulaRow.add(readEula);
         Ui.Form form = new Ui.Form();
@@ -92,7 +101,7 @@ public class ServersPanel extends JPanel {
 
         // Console tab
         consoleHolder.setOpaque(false);
-        commandField.putClientProperty("JTextField.placeholderText", "Type a server command, e.g. op YourName, then press Enter");
+        commandField.putClientProperty("JTextField.placeholderText", Ui.tr("Type a server command, e.g. op YourName, then press Enter"));
         commandField.addActionListener(e -> sendCommand());
         JPanel consoleTab = new JPanel(new BorderLayout(0, 8));
         consoleTab.setOpaque(false);
@@ -101,14 +110,14 @@ public class ServersPanel extends JPanel {
         consoleTab.add(commandField, BorderLayout.SOUTH);
 
         JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Settings", settingsTab);
-        tabs.addTab("Console", consoleTab);
+        tabs.addTab(Ui.tr("Settings"), settingsTab);
+        tabs.addTab(Ui.tr("Console"), consoleTab);
 
         startStop.addActionListener(e -> {
             if (editing == null) return;
             if (ServerManager.isRunning(editing)) {
                 ServerManager.stop(editing);
-                status.setText("Stopping…");
+                status.setText(Ui.tr("Stopping…"));
             } else {
                 start(tabs);
             }
@@ -116,7 +125,7 @@ public class ServersPanel extends JPanel {
         JButton save = Ui.button("Save", null);
         save.addActionListener(e -> save(true));
         JButton folder = Ui.button("Open folder", "folder");
-        folder.setToolTipText("Put plugins/mods, worlds and server files here");
+        folder.setToolTipText(Ui.tr("Put plugins/mods, worlds and server files here"));
         folder.addActionListener(e -> { if (editing != null) Ui.open(editing.dir().toFile()); });
         JButton del = Ui.button("Delete", "trash");
         del.addActionListener(e -> delete());
@@ -172,7 +181,7 @@ public class ServersPanel extends JPanel {
             comp.setEnabled(on);
         consoleHolder.removeAll();
         if (!on) {
-            joinInfo.setText("Click \"Create server\" to make your first server.");
+            joinInfo.setText(Ui.tr("Click \"Create server\" to make your first server."));
             consoleHolder.revalidate();
             consoleHolder.repaint();
             return;
@@ -200,8 +209,8 @@ public class ServersPanel extends JPanel {
             JTextArea a = new JTextArea();
             a.setEditable(false);
             a.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
-            a.setBackground(new Color(0x0B0D12));
-            a.setForeground(new Color(0xB8BDCB));
+            a.setBackground(Theme.LOG_BG);
+            a.setForeground(Theme.LOG_TEXT);
             a.setBorder(new EmptyBorder(8, 10, 8, 10));
             return a;
         });
@@ -210,19 +219,21 @@ public class ServersPanel extends JPanel {
     private void updateRunning() {
         if (editing == null) return;
         boolean running = ServerManager.isRunning(editing);
-        startStop.setText(running ? "Stop server" : "Start server");
-        startStop.setIcon(Icons.of(running ? "stop" : "play", 16, Color.WHITE));
-        startStop.setBackground(running ? Theme.BAD : Theme.ACCENT);
+        startStop.setText(Ui.tr(running ? "Stop server" : "Start server"));
+        startStop.setIcon(Icons.of(running ? "stop" : "play", 16, running ? Color.WHITE : Color.BLACK));
+        startStop.putClientProperty("FlatLaf.style", running
+                ? "background: #FF5C5C; foreground: #FFFFFF; hoverBackground: #FF7A7A; borderColor: #FF5C5C"
+                : "background: #FFFFFF; foreground: #000000; hoverBackground: #DDDDDD; borderColor: #FFFFFF");
         int p = editing.port;
         String addr = p == 25565 ? "" : ":" + p;
-        joinInfo.setText("<html><div style='width:600px'><b style='color:#E8EAF0'>How to join:</b> on this computer use <b>localhost" + addr
+        joinInfo.setText(Ui.tr("<html><div style='width:600px'><b style='color:#FFFFFF'>How to join:</b> on this computer use <b>localhost") + addr
                 + "</b> • friends on the same Wi-Fi use <b>" + ServerManager.lanAddress() + addr + "</b> • "
                 + "friends anywhere else: use a free tunnel such as <b>playit.gg</b>, or port-forward " + p + " on your router.</div></html>");
         list.repaint();
     }
 
     private void create() {
-        String n = JOptionPane.showInputDialog(this, "Server name:", "Create server", JOptionPane.PLAIN_MESSAGE);
+        String n = JOptionPane.showInputDialog(this, Ui.tr("Server name:"), "Create server", JOptionPane.PLAIN_MESSAGE);
         if (n == null || n.isBlank()) return;
         for (ServerConfig c : ServerManager.list()) if (c.name.equalsIgnoreCase(n.trim())) { Ui.info(this, "A server with that name already exists."); return; }
         ServerConfig c = new ServerConfig();
@@ -260,7 +271,7 @@ public class ServersPanel extends JPanel {
         try {
             ServerManager.save(editing);
             if (eula.isSelected()) ServerManager.acceptEula(editing);
-            if (notify) status.setText("Saved.");
+            if (notify) status.setText(Ui.tr("Saved."));
             updateRunning();
             return true;
         } catch (Exception e) {
@@ -274,7 +285,7 @@ public class ServersPanel extends JPanel {
         if (!save(false)) return;
         ServerConfig c = editing;
         JTextArea out = console(c);
-        out.setText("");
+        out.setText(Ui.tr(""));
         tabs.setSelectedIndex(1);
         Progress p = new Progress() {
             public void status(String s) { SwingUtilities.invokeLater(() -> { if (editing == c) status.setText(s); }); }
@@ -286,12 +297,12 @@ public class ServersPanel extends JPanel {
                         try { out.replaceRange("", 0, out.getLineEndOffset(1000)); } catch (Exception ignored) {}
                     }
                     out.setCaretPosition(out.getDocument().getLength());
-                    if (line.contains("Done (") && editing == c) status.setText("✔ Server is online!");
+                    if (line.contains("Done (") && editing == c) status.setText(Ui.tr("✔ Server is online!"));
                 });
             }
         };
-        status.setText("Preparing…");
-        Ui.async(this, () -> ServerManager.start(c, p), proc -> updateRunning(), () -> status.setText("Could not start."));
+        status.setText(Ui.tr("Preparing…"));
+        Ui.async(this, () -> ServerManager.start(c, p), proc -> updateRunning(), () -> status.setText(Ui.tr("Could not start.")));
     }
 
     private void sendCommand() {
@@ -301,7 +312,7 @@ public class ServersPanel extends JPanel {
         try {
             ServerManager.command(editing, cmd.startsWith("/") ? cmd.substring(1) : cmd);
             console(editing).append("> " + cmd + "\n");
-            commandField.setText("");
+            commandField.setText(Ui.tr(""));
         } catch (Exception e) {
             Ui.error(this, e);
         }
@@ -309,7 +320,7 @@ public class ServersPanel extends JPanel {
 
     private void delete() {
         if (editing == null) return;
-        int r = JOptionPane.showConfirmDialog(this, "Delete the server \"" + editing.name + "\" and ALL its worlds and files?\nThis cannot be undone.",
+        int r = JOptionPane.showConfirmDialog(this, Ui.tr("Delete the server \"") + editing.name + "\" and ALL its worlds and files?\nThis cannot be undone.",
                 "Delete server", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
         if (r != JOptionPane.OK_OPTION) return;
         try {

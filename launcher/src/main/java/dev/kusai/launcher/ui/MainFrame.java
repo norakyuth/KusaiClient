@@ -38,24 +38,34 @@ public class MainFrame extends JFrame {
         servers = new ServersPanel(this);
         settings = new SettingsPanel(this);
 
-        JPanel side = new JPanel();
+        JPanel side = new JPanel() {
+            @Override protected void paintComponent(Graphics g) {
+                g.setColor(Theme.SIDEBAR);
+                g.fillRect(0, 0, getWidth(), getHeight());
+                g.setColor(Theme.BORDER);
+                g.drawLine(getWidth() - 1, 0, getWidth() - 1, getHeight());
+            }
+        };
+        side.setOpaque(false);
         side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
-        side.setBackground(Theme.SIDEBAR);
         side.setBorder(new EmptyBorder(20, 14, 16, 14));
         side.setPreferredSize(new Dimension(210, 0));
 
-        JLabel logo = new JLabel("KUSAI", new ImageIcon(Logo.image(30)), SwingConstants.LEFT);
-        logo.setFont(Theme.font(Font.BOLD, 20f));
-        logo.setForeground(Theme.TEXT);
-        logo.setIconTextGap(10);
+        JPanel logo = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        logo.setOpaque(false);
+        logo.add(new LogoMark(34));
+        JPanel word = new JPanel();
+        word.setOpaque(false);
+        word.setLayout(new BoxLayout(word, BoxLayout.Y_AXIS));
+        word.add(Box.createVerticalStrut(13));
+        word.add(new PixelTitle("KUSAI", 4, 1, false));
+        logo.add(word);
         logo.setAlignmentX(LEFT_ALIGNMENT);
+        logo.setMaximumSize(new Dimension(Integer.MAX_VALUE, logo.getPreferredSize().height));
         side.add(logo);
-        JLabel sub = new JLabel("CLIENT  •  v" + Main.VERSION);
-        sub.setForeground(Theme.MUTED);
-        sub.setFont(Theme.font(Font.BOLD, 10f));
-        sub.setBorder(new EmptyBorder(2, 41, 22, 0));
-        sub.setAlignmentX(LEFT_ALIGNMENT);
-        side.add(sub);
+        Timer logoAnim = new Timer(40, e -> logo.repaint());
+        logoAnim.start();
+        side.add(Box.createVerticalStrut(22));
 
         addPage(side, "play", "Play", "play", play);
         addPage(side, "versions", "Versions", "versions", profiles);
@@ -65,18 +75,26 @@ public class MainFrame extends JFrame {
         side.add(Box.createVerticalGlue());
         addPage(side, "accounts", "Accounts", "accounts", accounts);
         addPage(side, "settings", "Settings", "settings", settings);
+        JLabel sub = new JLabel(Ui.tr("CLIENT  •  v") + Main.VERSION);
+        sub.setForeground(Theme.MUTED);
+        sub.setFont(Theme.font(Font.BOLD, 10f));
+        sub.setBorder(new EmptyBorder(10, 14, 0, 0));
+        sub.setAlignmentX(LEFT_ALIGNMENT);
+        side.add(sub);
 
-        content.setBackground(Theme.BG);
-        JPanel root = new JPanel(new BorderLayout());
+        content.setOpaque(false);
+        JPanel root = new Aura(new BorderLayout());
         root.add(side, BorderLayout.WEST);
         root.add(content, BorderLayout.CENTER);
         setContentPane(root);
+        root.applyComponentOrientation(dev.kusai.launcher.core.I18n.orientation());
         show("play");
     }
 
     private void addPage(JPanel side, String id, String label, String icon, JComponent page) {
+        page.setOpaque(false);
         content.add(page, id);
-        JToggleButton b = new JToggleButton(label, Icons.of(icon, 18, Theme.MUTED));
+        JToggleButton b = new JToggleButton(Ui.tr(label), Icons.of(icon, 18, Theme.MUTED));
         b.setSelectedIcon(Icons.of(icon, 18, Color.WHITE));
         b.setHorizontalAlignment(SwingConstants.LEFT);
         b.setIconTextGap(12);
@@ -94,11 +112,29 @@ public class MainFrame extends JFrame {
         side.add(Box.createVerticalStrut(4));
     }
 
+    /** Rebuild the window, e.g. after the language changes. */
+    public void restartUi() {
+        if (play.isGameRunning() || dev.kusai.launcher.server.ServerManager.anyRunning()) {
+            Ui.info(this, "The new language will be used the next time you open KusaiClient.");
+            return;
+        }
+        dev.kusai.launcher.core.I18n.load(dev.kusai.launcher.core.Settings.get().language);
+        UIManager.put("defaultFont", new javax.swing.plaf.FontUIResource(dev.kusai.launcher.core.I18n.fontFamily(), Font.PLAIN, 13));
+        com.formdev.flatlaf.FlatLaf.updateUI();
+        MainFrame fresh = new MainFrame();
+        fresh.setBounds(getBounds());
+        fresh.setExtendedState(getExtendedState());
+        fresh.setVisible(true);
+        fresh.show("settings");
+        dispose();
+    }
+
     public void show(String id) {
         cards.show(content, id);
         JToggleButton b = nav.get(id);
         if (b != null) b.setSelected(true);
         nav.forEach((k, v) -> v.setForeground(k.equals(id) ? Color.WHITE : Theme.MUTED));
+        repaint();
         switch (id) {
             case "play" -> play.refresh();
             case "versions" -> profiles.refresh();
