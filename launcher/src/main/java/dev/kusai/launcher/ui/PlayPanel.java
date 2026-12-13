@@ -70,8 +70,18 @@ public class PlayPanel extends JPanel {
         launch.add(avatar, c);
         c.gridheight = 1;
         c.gridx = 1; c.gridy = 0; c.weightx = 1;
-        launch.add(Ui.muted("Account"), c);
+        launch.add(Ui.muted("Player name"), c);
         c.gridy = 1;
+        accountBox.setRenderer(new DefaultListCellRenderer() {
+            @Override public Component getListCellRendererComponent(JList<?> l, Object v, int i, boolean sel, boolean f) {
+                if (v instanceof dev.kusai.launcher.core.Account a) {
+                    String kind = Ui.tr(a.premium() ? "Premium" : "Cracked");
+                    String grey = sel && i >= 0 ? "#555555" : "#8A8A8A";
+                    v = "<html><b>" + a.username + "</b>&nbsp;&nbsp;<span style='color:" + grey + "'>" + kind + "</span></html>";
+                }
+                return super.getListCellRendererComponent(l, v, i, sel, f);
+            }
+        });
         launch.add(accountBox, c);
 
         c.gridx = 2; c.gridy = 0;
