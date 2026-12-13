@@ -86,6 +86,13 @@ public final class CosmeticsManager {
     /** A plain black-and-white skin used when the account has none. */
     public static synchronized BufferedImage defaultSkin() {
         if (defaultSkin != null) return defaultSkin;
+        // KusaiClient's own avatar skin, bundled with the launcher
+        try (var in = CosmeticsManager.class.getResourceAsStream("/skin/default.png")) {
+            if (in != null) {
+                BufferedImage img = ImageIO.read(in);
+                if (img != null) return defaultSkin = img;
+            }
+        } catch (IOException ignored) {}
         BufferedImage img = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = img.createGraphics();
         int skinTone = 0xB4, hair = 0x22, shirt = 0x26, pants = 0x4E, shoe = 0x14;

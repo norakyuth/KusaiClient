@@ -25,7 +25,7 @@ jobs:
         shell: bash
         run: |
           jpackage --type app-image --input build/dist --main-jar KusaiClient.jar \
-            --main-class dev.kusai.launcher.Main --name "KusaiClient" --app-version 1.0.5 \
+            --main-class dev.kusai.launcher.Main --name "KusaiClient" --app-version 1.0.6 \
             --dest build/app
       - uses: actions/upload-artifact@v4
         with:

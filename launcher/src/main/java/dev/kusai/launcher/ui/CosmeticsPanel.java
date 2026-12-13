@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 public class CosmeticsPanel extends JPanel {
     private final MainFrame frame;
     private final JPanel capeGrid = new JPanel(new WrapLayout(FlowLayout.LEFT, 10, 10));
-    private final AvatarView skinPreview = new AvatarView(170, 260);
+    private final AvatarView skinPreview = new AvatarView(250, 300);
     private final JComboBox<AvatarView.Anim> animBox = new JComboBox<>(AvatarView.Anim.values());
     private final JLabel avatarPreview = new JLabel();
     private final JLabel accountName = new JLabel();
@@ -49,7 +49,6 @@ public class CosmeticsPanel extends JPanel {
         skin.add(Ui.heading("Skin & avatar"), BorderLayout.NORTH);
         JPanel previews = new JPanel(new FlowLayout(FlowLayout.CENTER, 16, 0));
         previews.setOpaque(false);
-        previews.add(avatarPreview);
         previews.add(skinPreview);
         avatarPreview.setPreferredSize(new Dimension(96, 96));
         avatarPreview.setVerticalAlignment(SwingConstants.TOP);
@@ -103,6 +102,10 @@ public class CosmeticsPanel extends JPanel {
         animRow.setOpaque(false);
         animRow.add(Ui.muted("Animation"), BorderLayout.WEST);
         animRow.add(animBox, BorderLayout.CENTER);
+        JButton intro = Ui.button("Intro", null);
+        intro.setToolTipText(Ui.tr("Play the cinematic intro"));
+        intro.addActionListener(e -> skinPreview.playIntro());
+        animRow.add(intro, BorderLayout.EAST);
         col.add(animRow);
         col.add(changeSkin);
         col.add(resetSkin);

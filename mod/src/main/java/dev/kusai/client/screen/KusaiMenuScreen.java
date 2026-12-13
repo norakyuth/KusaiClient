@@ -98,6 +98,27 @@ public class KusaiMenuScreen extends Screen {
 
     @Override
     protected void init() {
+        try {
+            initSafe();
+        } catch (Throwable e) {
+            fail("open this page", e);
+        }
+    }
+
+    /** Something broke: log it and go back with a message, instead of crashing the whole game. */
+    private void fail(String what, Throwable e) {
+        KusaiClient.LOG.error("KusaiClient menu could not {} (page {})", what, page, e);
+        if (page != Page.MODS) {
+            // try again on the plain mods page first
+            page = lastPage = Page.MODS;
+            if (client != null) client.execute(() -> client.setScreen(this));
+            return;
+        }
+        if (client != null) client.execute(() -> client.setScreen(parent));
+        if (parent instanceof KusaiTitleScreen ts) ts.showError("KusaiClient menu error: " + e.getClass().getSimpleName() + ". Send latest.log to KusaiClient.");
+    }
+
+    private void initSafe() {
         pw = Math.min(560, width - 12);
         ph = Math.min(320, height - 12);
         px = (width - pw) / 2;
@@ -604,7 +625,15 @@ public class KusaiMenuScreen extends Screen {
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        renderBackground(ctx, mouseX, mouseY, delta);
+        try {
+            renderSafe(ctx, mouseX, mouseY, delta);
+        } catch (Throwable e) {
+            fail("draw this page", e);
+        }
+    }
+
+    private void renderSafe(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        // (the background is already drawn by Minecraft before render(); drawing it again blurs twice and crashes)
         long now = System.currentTimeMillis();
         float pulse = 0.5f + 0.5f * (float) Math.sin(now / 650.0);
         scroll += (scrollTarget - scroll) * 0.35;
@@ -877,6 +906,15 @@ public class KusaiMenuScreen extends Screen {
 
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
+        try {
+            return clickedSafe(click, doubled);
+        } catch (Throwable e) {
+            KusaiClient.LOG.error("KusaiClient menu click failed", e);
+            return true;
+        }
+    }
+
+    private boolean clickedSafe(Click click, boolean doubled) {
         double mx = click.x(), my = click.y();
         if (click.button() != 0) return super.mouseClicked(click, doubled);
 

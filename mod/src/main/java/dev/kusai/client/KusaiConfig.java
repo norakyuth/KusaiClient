@@ -46,6 +46,7 @@ public class KusaiConfig {
     public boolean titleLightning = true;
     // the avatar on the main menu
     public boolean avatarShow = true;
+    public boolean titleIntro = true;
     public String avatarAnimation = "idle";
     public String avatarMainHand = "diamond_sword";
     public String avatarOffHand = "";

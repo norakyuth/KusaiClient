@@ -44,7 +44,13 @@ public class KusaiTitleScreen extends Screen {
     private List<List<int[]>> storm;
     private long boltAt, nextBolt = System.currentTimeMillis() + 900;
     private final long opened = System.currentTimeMillis();
-    private int avX1, avY1, avX2, avY2;
+    private int blockX, stageX, stageW;
+    /** When the intro started (0 = not decided yet, -1 = not playing). Plays once each time the game starts. */
+    private long introStart;
+    private static boolean introPlayed;
+    private float lastIntro = -1;
+    private float flashNow;
+    private final Choreo.Cam cam = new Choreo.Cam();
     private String error;
     private long errorUntil;
 
@@ -59,9 +65,12 @@ public class KusaiTitleScreen extends Screen {
         buttons.clear();
         menu.clear();
         menuOwner = null;
-        int cw = 200, cx = (width - cw) / 2;
+        int cw = 200;
+        boolean stage = KusaiClient.config.avatarShow && width >= 420;
+        int cx = stage ? Math.max(24, (int) (width * 0.10f)) : (width - cw) / 2;
+        blockX = cx;
         int logoH = KusaiDraw.titleHeight(logoWidth()) + 14;
-        int blockH = logoH + 12 + 24 * 3;
+        int blockH = logoH + 12 + 24 * 4;
         int y = Math.max(40, (height - blockH) / 2 - 6) + logoH + 12;
 
         buttons.add(new Btn(cx, y, cw, 20, "Singleplayer", PERSON, () -> client.setScreen(new SelectWorldScreen(this)), false, null));
@@ -72,26 +81,21 @@ public class KusaiTitleScreen extends Screen {
         buttons.add(new Btn(cx, y, 98, 20, "KusaiClient", BOLT, () -> client.setScreen(new KusaiMenuScreen(this)), false, null));
         buttons.add(new Btn(cx + 102, y, 98, 20, "Options", GEAR, () -> client.setScreen(new OptionsScreen(this, client.options)), false, null));
         buttons.add(new Btn(cx + cw + 4, y, 20, 20, null, LANG, () -> client.setScreen(new LanguageOptionsScreen(this, client.options, client.getLanguageManager())), false, "Language"));
-
-        int qw = 120;
-        buttons.add(new Btn((width - qw) / 2, height - 42, qw, 20, "Quit Game", POWER, () -> client.scheduleStop(), false, null));
+        y += 24;
+        buttons.add(new Btn(cx, y, cw, 20, "Quit Game", POWER, () -> client.scheduleStop(), false, null));
 
         // top left: mods, profile, avatar & skin, background, screenshots
         int lx = 8;
         buttons.add(new Btn(lx, 8, 20, 20, null, GRID, () -> client.setScreen(new KusaiMenuScreen(this, 0)), false, "Mods"));
         lx += 24;
-        buttons.add(new Btn(lx, 8, 20, 20, null, "account", () -> client.setScreen(new ProfileScreen(this)), false, "Profile & account"));
+        buttons.add(new Btn(lx, 8, 20, 20, null, "account", () -> client.setScreen(new AccountsScreen(this)), false, "Switch account"));
         lx += 24;
         buttons.add(new Btn(lx, 8, 20, 20, null, Icons.HANGER, () -> client.setScreen(new WardrobeScreen(this)), false, "Avatar, skin & cape"));
         lx += 24;
         int bgX = lx;
         buttons.add(new Btn(lx, 8, 20, 20, null, "image", () -> toggleMenu("bg", () -> backgroundMenu(bgX)), false, "Background"));
         lx += 24;
-        buttons.add(new Btn(lx, 8, 20, 20, null, "camera", () -> {
-            java.io.File shots = new java.io.File(client.runDirectory, "screenshots");
-            shots.mkdirs();
-            net.minecraft.util.Util.getOperatingSystem().open(shots);
-        }, false, "Screenshots"));
+        buttons.add(new Btn(lx, 8, 20, 20, null, "camera", () -> client.setScreen(new ScreenshotsScreen(this)), false, "Screenshots"));
 
         // top right: player, FPS boost, settings, more
         int rx = width - 8 - 20;
@@ -105,13 +109,35 @@ public class KusaiTitleScreen extends Screen {
         rx -= chipW + 4;
         buttons.add(new Btn(rx, 8, chipW, 20, "\u0000player", null, () -> client.setScreen(new ProfileScreen(this)), false, null));
 
-        // the avatar stands to the right of the buttons
-        avX1 = cx + cw + 36;
-        avX2 = Math.min(width - 16, avX1 + 110);
-        avY1 = 44;
-        avY2 = height - 52;
-        if (avX2 - avX1 < 60 || avY2 - avY1 < 100) avX2 = avX1; // no room
+        // the avatar stands on its ring to the right of the menu
+        int left = cx + cw + 30;
+        stageW = width - 16 - left;
+        stageX = left + stageW / 2;
+        if (!stage || stageW < 110) stageW = 0;
+        if (introStart == 0) {
+            introStart = !introPlayed && KusaiClient.config.titleIntro && stageW > 0 ? System.currentTimeMillis() : -1;
+            introPlayed = true;
+        }
     }
+
+    /** Where the player normally stands: feet on the ring, as big as fits. */
+    private Choreo.Cam restCam() {
+        float size = Math.min(0.34f, stageW * 0.85f / (0.95f * height));
+        float feet = 0.86f;
+        // the camera drifts slowly around the player, like a showcase stage
+        float drift = (float) Math.sin(System.currentTimeMillis() / 1000.0 * 0.35) * 0.14f;
+        return new Choreo.Cam().set(stageX / (float) width, feet - 0.9f * size, size, 0.9f, 0.32f + drift);
+    }
+
+    /** Seconds into the intro, or -1 when it is not playing. */
+    private float introTime() {
+        if (introStart <= 0) return -1;
+        float s = (System.currentTimeMillis() - introStart) / 1000f;
+        if (s >= Choreo.LENGTH) { introStart = -1; return -1; }
+        return s;
+    }
+
+    private void skipIntro() { introStart = -1; }
 
     private List<Btn> moreMenu() {
         int dw = 130, dx = width - 8 - dw;
@@ -136,6 +162,10 @@ public class KusaiTitleScreen extends Screen {
                 () -> { cfg.titleLightning = !cfg.titleLightning; cfg.save(); }, true, null));
         l.add(new Btn(x, y += 18, dw, 18, "Black & white picture: " + (cfg.titleBackgroundMono ? "ON" : "OFF"), "image",
                 () -> { cfg.titleBackgroundMono = !cfg.titleBackgroundMono; cfg.save(); }, true, null));
+        l.add(new Btn(x, y += 18, dw, 18, "Intro at start: " + (cfg.titleIntro ? "ON" : "OFF"), "account",
+                () -> { cfg.titleIntro = !cfg.titleIntro; cfg.save(); }, true, null));
+        l.add(new Btn(x, y += 18, dw, 18, "Play the intro now", "account",
+                () -> { if (stageW > 0) { introStart = System.currentTimeMillis(); lastIntro = -1; menu.clear(); menuOwner = null; } }, true, null));
         return l;
     }
 
@@ -172,9 +202,7 @@ public class KusaiTitleScreen extends Screen {
             mode = "aura";
         }
         if ("aura".equals(mode)) {
-            ctx.fill(0, 0, width, height, 0xFF000000);
-            KusaiDraw.auraFill(ctx, 0, 0, width, height, 0);
-            KusaiDraw.auraFill(ctx, 0, 0, width, height, 0);
+            TitleScene.draw(ctx, width, height, flashNow, mouseX);
             return;
         }
         super.renderBackground(ctx, mouseX, mouseY, delta); // the Minecraft world panorama
@@ -190,24 +218,30 @@ public class KusaiTitleScreen extends Screen {
         float pulse = 0.5f + 0.5f * (float) Math.sin(now / 700.0);
         int lw = logoWidth();
         int lh = KusaiDraw.titleHeight(lw);
-        int lx = (width - lw) / 2;
+        int cw = 200;
+        int lx = blockX + (cw - lw) / 2;
         int ly = buttons.get(0).y - 14 - lh - 10;
+        int lcx = blockX + cw / 2;
+        float s = introTime();
+        boolean stage = stageW > 0;
 
-        // a storm: branching bolts from the top of the screen down to the logo, with thunder
-        if (cfg.titleLightning && now >= nextBolt) {
-            int bx = lx + rnd.nextInt(Math.max(1, lw));
-            storm = KusaiDraw.storm(rnd, bx + rnd.nextInt(81) - 40, -10, bx, ly + lh / 2);
+        // a storm: branching bolts from the sky down to the horizon behind the player (or to the logo)
+        boolean introBolt = s >= Choreo.BOLT_AT && lastIntro >= 0 && lastIntro < Choreo.BOLT_AT;
+        lastIntro = s;
+        if ((cfg.titleLightning && now >= nextBolt) || introBolt) {
+            int tx = stage ? stageX + (rnd.nextBoolean() ? -1 : 1) * (stageW / 4 + rnd.nextInt(Math.max(1, stageW / 4))) : lx + rnd.nextInt(Math.max(1, lw));
+            int ty = stage ? TitleScene.horizon(height) : ly + lh / 2;
+            storm = KusaiDraw.storm(rnd, tx + rnd.nextInt(81) - 40, -10, tx, ty);
             boltAt = now;
-            nextBolt = now + 3500 + rnd.nextInt(5000);
-            KusaiDraw.thunder(0.5f + rnd.nextFloat() * 0.5f);
+            nextBolt = now + 4500 + rnd.nextInt(6000);
+            KusaiDraw.thunder(introBolt ? 1f : 0.5f + rnd.nextFloat() * 0.5f);
         }
-        float flash = !cfg.titleLightning || storm == null ? 0 : Math.max(0, 1f - (now - boltAt) / 420f);
-        if (cfg.titleLightning && storm != null && now - boltAt > 90 && now - boltAt < 160) flash = Math.max(flash, 0.35f);
+        float flash = storm == null ? 0 : Math.max(0, 1f - (now - boltAt) / 420f);
+        if (storm != null && now - boltAt > 90 && now - boltAt < 160) flash = Math.max(flash, 0.35f);
+        flashNow = flash;
 
-        if (!"aura".equals(cfg.titleBackground)) KusaiDraw.auraFill(ctx, 0, 0, width, height, flash * 0.6f);
-        else if (flash > 0) KusaiDraw.auraFill(ctx, 0, 0, width, height, flash * 0.6f);
         if (flash > 0) {
-            ctx.fill(0, 0, width, height, ((int) (flash * 40) << 24) | 0xFFFFFF);
+            ctx.fill(0, 0, width, height, ((int) (flash * 34) << 24) | 0xFFFFFF);
             for (List<int[]> bl : storm) {
                 List<int[]> shadow = new ArrayList<>();
                 for (int[] pt : bl) shadow.add(new int[]{pt[0] + 3, pt[1] + 2});
@@ -215,11 +249,12 @@ public class KusaiTitleScreen extends Screen {
             }
             for (List<int[]> bl : storm) KusaiDraw.drawBolt(ctx, bl, flash * (bl == storm.get(0) ? 1f : 0.6f), false);
         }
-        KusaiDraw.glow(ctx, width / 2, ly + lh / 2, lw * 3 / 4, ((int) ((50 + 40 * pulse + 120 * flash) * fade) << 24) | 0xFFFFFF);
-        KusaiDraw.title(ctx, lx, ly, lw);
-        ctx.drawCenteredTextWithShadow(textRenderer, KusaiDraw.spaced("CLIENT"), width / 2, ly + lh + 2, 0xFFCCCCCC);
 
-        drawAvatar(ctx, mouseX, mouseY, flash);
+        drawAvatar(ctx, mouseX, mouseY, flash, s);
+
+        KusaiDraw.glow(ctx, lcx, ly + lh / 2, lw * 3 / 4, ((int) ((50 + 40 * pulse + 120 * flash) * fade) << 24) | 0xFFFFFF);
+        KusaiDraw.title(ctx, lx, ly, lw);
+        ctx.drawCenteredTextWithShadow(textRenderer, KusaiDraw.spaced("CLIENT"), lcx, ly + lh + 2, 0xFFCCCCCC);
 
         String tip = null;
         for (Btn b : buttons) {
@@ -239,20 +274,41 @@ public class KusaiTitleScreen extends Screen {
         if (error != null && now < errorUntil) ctx.drawCenteredTextWithShadow(textRenderer, error, width / 2, height - 58, 0xFFFF7777);
     }
 
-    private void drawAvatar(DrawContext ctx, int mouseX, int mouseY, float flash) {
-        if (!KusaiClient.config.avatarShow || avX2 <= avX1) return;
-        boolean hover = mouseX >= avX1 && mouseX < avX2 && mouseY >= avY1 && mouseY < avY2 && menu.isEmpty();
-        int cx = (avX1 + avX2) / 2;
-        // a soft light under the feet
-        KusaiDraw.glow(ctx, cx, avY2 - 6, (avX2 - avX1) * 3 / 4, ((int) (hover ? 120 : 70 + 60 * flash) << 24) | 0xFFFFFF);
-        ctx.fill(cx - 30, avY2 - 3, cx + 30, avY2 - 2, 0x50FFFFFF);
+    /** The player's clickable area (when standing on the ring). */
+    private int[] avatarBox() {
+        Choreo.Cam r = restCam();
+        int size = (int) (r.size * height);
+        int feet = (int) (height * 0.86f);
+        return new int[]{stageX - size / 2, feet - size * 2, stageX + size / 2, feet};
+    }
+
+    private void drawAvatar(DrawContext ctx, int mouseX, int mouseY, float flash, float s) {
+        if (!KusaiClient.config.avatarShow || stageW <= 0) return;
+        Choreo.Cam rest = restCam();
+        int[] box = avatarBox();
+        boolean hover = s < 0 && mouseX >= box[0] && mouseX < box[2] && mouseY >= box[1] && mouseY < box[3] && menu.isEmpty();
+        int ringR = (int) (rest.size * height * 0.75f);
+        int feet = (int) (height * 0.86f);
+        // the ring fades in as the camera pulls back at the end of the intro
+        float ringA = s < 0 ? 1 : Choreo.k(s, 9.0f, Choreo.LENGTH);
+        float bright = (hover ? 1f : 0.4f) + flash;
+        if (ringA > 0) TitleScene.ring(ctx, stageX, feet, ringR, false, bright * ringA);
+        cam.set(rest.x, rest.y, rest.size, rest.focus, rest.yaw);
         try {
-            avatar.draw(ctx, avX1, avY1, avX2, avY2, mouseX, mouseY);
+            avatar.render(ctx, 0, 0, width, height, cam, s, mouseX, mouseY);
         } catch (Throwable e) {
             KusaiClient.LOG.error("Could not draw the avatar; hiding it", e);
             KusaiClient.config.avatarShow = false;
         }
-        if (hover) ctx.drawCenteredTextWithShadow(textRenderer, "Click to customise", cx, avY2 + 4, 0xFFFFFFFF);
+        if (ringA > 0) TitleScene.ring(ctx, stageX, feet, ringR, true, bright * ringA);
+        if (hover) ctx.drawCenteredTextWithShadow(textRenderer, "Click to customise", stageX, feet + 8, 0xFFFFFFFF);
+        if (s >= 0) {
+            // cinematic: fade in from black, white flash on each cut, a skip hint
+            if (cam.black > 0) ctx.fill(0, 0, width, height, ((int) (cam.black * 255) << 24));
+            if (cam.flash > 0) ctx.fill(0, 0, width, height, ((int) (cam.flash * 150) << 24) | 0xFFFFFF);
+            int a = (int) (110 + 80 * Math.sin(System.currentTimeMillis() / 300.0));
+            ctx.drawCenteredTextWithShadow(textRenderer, "Press SPACE to skip", stageX, height - 30, (a << 24) | 0xFFFFFF);
+        }
     }
 
     private void drawButton(DrawContext ctx, Btn b, int mx, int my) {
@@ -336,11 +392,20 @@ public class KusaiTitleScreen extends Screen {
                 return true;
             }
         }
-        if (KusaiClient.config.avatarShow && mx >= avX1 && mx < avX2 && my >= avY1 && my < avY2) {
-            client.setScreen(new WardrobeScreen(this));
-            return true;
+        if (KusaiClient.config.avatarShow && stageW > 0) {
+            if (introTime() >= 0 && mx > blockX + 230) { skipIntro(); return true; }
+            int[] box = avatarBox();
+            if (mx >= box[0] && mx < box[2] && my >= box[1] && my < box[3]) {
+                client.setScreen(new WardrobeScreen(this));
+                return true;
+            }
         }
         return super.mouseClicked(click, doubled);
+    }
+
+    public void showError(String msg) {
+        error = msg;
+        errorUntil = System.currentTimeMillis() + 8000;
     }
 
     /** Runs a button; if something goes wrong it shows a message instead of closing the game. */
@@ -353,6 +418,15 @@ public class KusaiTitleScreen extends Screen {
             errorUntil = System.currentTimeMillis() + 6000;
             if (client.currentScreen != this) client.setScreen(this);
         }
+    }
+
+    @Override
+    public boolean keyPressed(net.minecraft.client.input.KeyInput input) {
+        if (introTime() >= 0 && (input.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE || input.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE)) {
+            skipIntro();
+            return true;
+        }
+        return super.keyPressed(input);
     }
 
     @Override

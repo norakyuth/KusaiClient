@@ -29,7 +29,7 @@ public class ProfileScreen extends Screen {
         return new int[]{b[0] + 12, b[1] + b[3] - 28 - (2 - i) * 22, b[2] - 24, 18};
     }
 
-    private static final String[] LABELS = {"Change avatar, skin & cape", "Switch account or profile", "Back"};
+    private static final String[] LABELS = {"Change avatar, skin & cape", "Switch account", "Back"};
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
@@ -77,7 +77,7 @@ public class ProfileScreen extends Screen {
                 try {
                     switch (i) {
                         case 0 -> client.setScreen(new WardrobeScreen(this));
-                        case 1 -> { if (confirmQuit) client.scheduleStop(); else confirmQuit = true; }
+                        case 1 -> client.setScreen(new AccountsScreen(this));
                         default -> close();
                     }
                 } catch (Throwable e) {

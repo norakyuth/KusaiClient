@@ -2,6 +2,6 @@
   "required": true,
   "package": "dev.kusai.client.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["MinecraftClientMixin", "PlayerEntityModelMixin", "GameRendererMixin", "AbstractClientPlayerEntityMixin", "SimpleOptionAccessor"],
+  "client": ["MinecraftClientMixin", "PlayerEntityModelMixin", "GameRendererMixin", "AbstractClientPlayerEntityMixin", "SimpleOptionAccessor", "MinecraftClientAccountAccessor"],
   "injectors": { "defaultRequire": 1 }
 }

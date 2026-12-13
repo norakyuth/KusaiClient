@@ -7,6 +7,7 @@ import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 import javax.swing.*;
+import java.awt.geom.Area;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -193,14 +194,49 @@ public class BackgroundPicker extends JPanel {
         head.setFont(Theme.font(Font.BOLD, 16f));
         head.setForeground(Color.WHITE);
         p.add(head, BorderLayout.NORTH);
-        JLabel big = new JLabel();
-        big.setHorizontalAlignment(SwingConstants.CENTER);
-        if (f.preview() != null) big.setIcon(new ImageIcon(fit(look(f.preview()), 560, 315)));
-        big.setOpaque(true);
-        big.setBackground(new Color(0x0A0A0A));
-        big.setBorder(BorderFactory.createLineBorder(new Color(255, 255, 255, 40)));
-        big.setPreferredSize(new Dimension(560, 315));
-        p.add(big, BorderLayout.CENTER);
+        crop = null;
+        CropView cropper = null;
+        boolean still = f.preview() != null && f.seconds() <= 0 && !f.name().toLowerCase().endsWith(".gif");
+        if (still) {
+            cropper = new CropView(look(f.preview()));
+            JPanel mid = new JPanel(new BorderLayout(0, 8));
+            mid.setOpaque(false);
+            mid.add(cropper, BorderLayout.CENTER);
+            JPanel tools = new JPanel(new BorderLayout(10, 0));
+            tools.setOpaque(false);
+            JLabel hint = new JLabel(Ui.tr("Drag to move • scroll to zoom • the frame is what you will see"));
+            hint.setFont(Theme.font(Font.PLAIN, 12f));
+            hint.setForeground(Theme.MUTED);
+            JSlider zoom = new JSlider(100, 400, 100);
+            zoom.setOpaque(false);
+            zoom.setPreferredSize(new Dimension(150, 20));
+            CropView cv = cropper;
+            zoom.addChangeListener(e -> cv.setZoom(zoom.getValue() / 100.0));
+            cropper.onZoom = z -> zoom.setValue((int) Math.round(z * 100));
+            JButton whole = Ui.button("Whole picture", null);
+            whole.addActionListener(e -> { cv.reset(); zoom.setValue(100); });
+            JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+            right.setOpaque(false);
+            JLabel zl = new JLabel(Ui.tr("Zoom"));
+            zl.setForeground(Theme.MUTED);
+            right.add(zl);
+            right.add(zoom);
+            right.add(whole);
+            tools.add(hint, BorderLayout.CENTER);
+            tools.add(right, BorderLayout.EAST);
+            mid.add(tools, BorderLayout.SOUTH);
+            p.add(mid, BorderLayout.CENTER);
+            head.setText(Ui.tr("Crop your background"));
+        } else {
+            JLabel big = new JLabel();
+            big.setHorizontalAlignment(SwingConstants.CENTER);
+            if (f.preview() != null) big.setIcon(new ImageIcon(fit(look(f.preview()), 560, 315)));
+            big.setOpaque(true);
+            big.setBackground(new Color(0x0A0A0A));
+            big.setBorder(BorderFactory.createLineBorder(new Color(255, 255, 255, 40)));
+            big.setPreferredSize(new Dimension(560, 315));
+            p.add(big, BorderLayout.CENTER);
+        }
         JPanel bottom = new JPanel(new BorderLayout(0, 14));
         bottom.setOpaque(false);
         JPanel info = new JPanel(new GridLayout(0, 2, 16, 5));
@@ -216,7 +252,8 @@ public class BackgroundPicker extends JPanel {
         JButton cancel = Ui.button("Cancel", null);
         JButton use = Ui.primary("Use as background", null);
         cancel.addActionListener(e -> d.dispose());
-        use.addActionListener(e -> { ok[0] = true; d.dispose(); });
+        CropView finalCropper = cropper;
+        use.addActionListener(e -> { ok[0] = true; if (finalCropper != null) crop = finalCropper.rect(); d.dispose(); });
         btns.add(cancel);
         btns.add(use);
         bottom.add(btns, BorderLayout.SOUTH);
@@ -227,6 +264,108 @@ public class BackgroundPicker extends JPanel {
         d.setLocationRelativeTo(owner);
         d.setVisible(true);
         return ok[0];
+    }
+
+    /** The part of the picture to keep (x, y, w, h as fractions), set by the crop window; null = all. */
+    private double[] crop;
+
+    /**
+     * The picture with a 16:9 frame on it, like the launcher window. Drag the frame to move it,
+     * scroll (or the slider) to zoom in. Outside the frame is darkened.
+     */
+    static final class CropView extends JComponent {
+        private final BufferedImage img;
+        private double zoom = 1, cx = 0.5, cy = 0.5; // frame centre, as fractions of the picture
+        private Point last;
+        java.util.function.DoubleConsumer onZoom = z -> {};
+        private static final double ASPECT = 16 / 9.0;
+
+        CropView(BufferedImage img) {
+            this.img = img;
+            setPreferredSize(new Dimension(600, 340));
+            setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
+            java.awt.event.MouseAdapter m = new java.awt.event.MouseAdapter() {
+                @Override public void mousePressed(java.awt.event.MouseEvent e) { last = e.getPoint(); }
+                @Override public void mouseDragged(java.awt.event.MouseEvent e) {
+                    if (last == null) return;
+                    Rectangle r = imageRect();
+                    cx += (e.getX() - last.x) / (double) r.width;
+                    cy += (e.getY() - last.y) / (double) r.height;
+                    last = e.getPoint();
+                    clamp();
+                    repaint();
+                }
+                @Override public void mouseWheelMoved(java.awt.event.MouseWheelEvent e) {
+                    setZoom(zoom * (e.getWheelRotation() < 0 ? 1.1 : 1 / 1.1));
+                    onZoom.accept(zoom);
+                }
+            };
+            addMouseListener(m);
+            addMouseMotionListener(m);
+            addMouseWheelListener(m);
+        }
+
+        void setZoom(double z) { zoom = Math.max(1, Math.min(4, z)); clamp(); repaint(); }
+        void reset() { zoom = 1; cx = cy = 0.5; repaint(); }
+
+        /** The biggest 16:9 frame that fits the picture, divided by the zoom (fractions of the picture). */
+        private double[] frameSize() {
+            double iw = img.getWidth(), ih = img.getHeight();
+            double fw = iw, fh = iw / ASPECT;
+            if (fh > ih) { fh = ih; fw = ih * ASPECT; }
+            return new double[]{fw / iw / zoom, fh / ih / zoom};
+        }
+
+        private void clamp() {
+            double[] s = frameSize();
+            cx = Math.max(s[0] / 2, Math.min(1 - s[0] / 2, cx));
+            cy = Math.max(s[1] / 2, Math.min(1 - s[1] / 2, cy));
+        }
+
+        double[] rect() {
+            double[] s = frameSize();
+            return new double[]{cx - s[0] / 2, cy - s[1] / 2, s[0], s[1]};
+        }
+
+        private Rectangle imageRect() {
+            double sc = Math.min(getWidth() / (double) img.getWidth(), getHeight() / (double) img.getHeight());
+            int w = (int) (img.getWidth() * sc), h = (int) (img.getHeight() * sc);
+            return new Rectangle((getWidth() - w) / 2, (getHeight() - h) / 2, w, h);
+        }
+
+        @Override protected void paintComponent(Graphics g0) {
+            Graphics2D g = (Graphics2D) g0.create();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.setColor(new Color(0x0A0A0A));
+            g.fillRect(0, 0, getWidth(), getHeight());
+            Rectangle r = imageRect();
+            g.drawImage(img, r.x, r.y, r.width, r.height, null);
+            double[] c = rect();
+            int fx = r.x + (int) Math.round(c[0] * r.width), fy = r.y + (int) Math.round(c[1] * r.height);
+            int fw = (int) Math.round(c[2] * r.width), fh = (int) Math.round(c[3] * r.height);
+            // darken outside the frame
+            Area outside = new Area(r);
+            outside.subtract(new Area(new Rectangle(fx, fy, fw, fh)));
+            g.setColor(new Color(0, 0, 0, 170));
+            g.fill(outside);
+            // frame with thirds and corner handles
+            g.setColor(new Color(255, 255, 255, 60));
+            for (int i = 1; i < 3; i++) {
+                g.drawLine(fx + fw * i / 3, fy, fx + fw * i / 3, fy + fh);
+                g.drawLine(fx, fy + fh * i / 3, fx + fw, fy + fh * i / 3);
+            }
+            g.setColor(Color.WHITE);
+            g.setStroke(new BasicStroke(1.5f));
+            g.drawRect(fx, fy, fw, fh);
+            g.setStroke(new BasicStroke(3f));
+            int k = 12;
+            int[][] corners = {{fx, fy, 1, 1}, {fx + fw, fy, -1, 1}, {fx, fy + fh, 1, -1}, {fx + fw, fy + fh, -1, -1}};
+            for (int[] q : corners) {
+                g.drawLine(q[0], q[1], q[0] + k * q[2], q[1]);
+                g.drawLine(q[0], q[1], q[0], q[1] + k * q[3]);
+            }
+            g.dispose();
+        }
     }
 
     /** Previews follow the Black & white switch. */
@@ -304,8 +443,23 @@ public class BackgroundPicker extends JPanel {
         String id = System.currentTimeMillis() + "-" + f.getName().replaceAll("[^A-Za-z0-9._-]", "_");
         if (!VideoBackground.isVideo(f)) {
             try {
-                Path dest = dir.resolve(id);
-                Files.copy(f.toPath(), dest);
+                double[] c = crop;
+                Path dest;
+                BufferedImage full = c == null ? null : javax.imageio.ImageIO.read(f);
+                if (full != null && !(c[0] <= 0.001 && c[1] <= 0.001 && c[2] >= 0.999 && c[3] >= 0.999)) {
+                    int x = (int) Math.round(c[0] * full.getWidth()), y = (int) Math.round(c[1] * full.getHeight());
+                    int w = Math.max(1, Math.min(full.getWidth() - x, (int) Math.round(c[2] * full.getWidth())));
+                    int h = Math.max(1, Math.min(full.getHeight() - y, (int) Math.round(c[3] * full.getHeight())));
+                    BufferedImage part = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+                    Graphics2D g = part.createGraphics();
+                    g.drawImage(full, -x, -y, null);
+                    g.dispose();
+                    dest = dir.resolve(id.replaceAll("\\.[^.]*$", "") + "-crop.png");
+                    javax.imageio.ImageIO.write(part, "png", dest.toFile());
+                } else {
+                    dest = dir.resolve(id);
+                    Files.copy(f.toPath(), dest);
+                }
                 swap(dest);
             } catch (Exception ex) { Ui.error(this, ex); }
             return;

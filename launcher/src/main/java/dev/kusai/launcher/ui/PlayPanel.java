@@ -61,6 +61,7 @@ public class PlayPanel extends JPanel {
         heroRow.setOpaque(false);
         heroRow.add(hero, BorderLayout.CENTER);
                 avatar3d.setOnClick(() -> frame.show("cosmetics"), "Click to customise");
+        if (Settings.get().launcherIntro) avatar3d.playIntro();
         JPanel avWrap = new JPanel(new BorderLayout());
         avWrap.setOpaque(false);
         avWrap.setBorder(new EmptyBorder(12, 0, 0, 36));

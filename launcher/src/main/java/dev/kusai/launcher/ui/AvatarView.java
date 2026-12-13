@@ -162,6 +162,28 @@ public class AvatarView extends JComponent {
         figureYaw += dragYaw;
     }
 
+    /** Plays the cinematic intro (once, e.g. when the page first shows). */
+    public void playIntro() { introStart = System.nanoTime(); }
+
+    private float introTime() {
+        if (introStart < 0) return -1;
+        float s = (System.nanoTime() - introStart) / 1e9f;
+        if (s >= Choreo.LENGTH) { introStart = -1; return -1; }
+        return s;
+    }
+
+    private void applyIntro() {
+        for (Rot r : new Rot[]{head, body, rArm, lArm, rLeg, lLeg}) { r.pitch = r.roll = r.yaw = 0; }
+        bob = 0; lean = 0; figureYaw = 0;
+        head.yaw = ip.headYaw; head.pitch = ip.headPitch;
+        rArm.pitch = ip.rArmP; rArm.yaw = ip.rArmY; rArm.roll = ip.rArmR;
+        lArm.pitch = ip.lArmP; lArm.yaw = ip.lArmY; lArm.roll = ip.lArmR;
+        rLeg.pitch = ip.rLegP; rLeg.roll = ip.rLegR;
+        lLeg.pitch = ip.lLegP; lLeg.roll = ip.lLegR;
+        capeSwing = 0.12;
+        sword = ip.sword;
+    }
+
     private void wave(double t, double k) {
         rArm.pitch = lerp(rArm.pitch, -2.75, k);
         rArm.roll = lerp(rArm.roll, -0.45 - Math.sin(t * 11) * 0.35, k);
@@ -175,6 +197,10 @@ public class AvatarView extends JComponent {
     private record Face(BufferedImage tex, double[] p0, double[] p1, double[] p2, double depth, double shade) {}
 
     private double camPitch = 0.12;
+    private final Choreo.Cam cam = new Choreo.Cam();
+    private final Choreo.Pose ip = new Choreo.Pose();
+    private long introStart = -1;
+    private boolean sword;
     private double scale, ox, oy;
     private final List<Face> faces = new ArrayList<>();
 
@@ -193,24 +219,27 @@ public class AvatarView extends JComponent {
         }
         p[1] -= bob;
         // figure yaw
-        double c = Math.cos(figureYaw), s = Math.sin(figureYaw);
+        double fy = figureYaw + cam.yaw;
+        double c = Math.cos(fy), s = Math.sin(fy);
         double nx = p[0] * c + p[2] * s, nz = -p[0] * s + p[2] * c;
-        // camera pitch (look a little down onto it)
+        // camera pitch (look a little down onto it), around the focus point
+        double rel = p[1] - (24 - 16 * cam.focus);
         double cp = Math.cos(camPitch), sp = Math.sin(camPitch);
-        double ny = p[1] * cp - nz * sp, nz2 = p[1] * sp + nz * cp;
+        double ny = rel * cp - nz * sp, nz2 = rel * sp + nz * cp;
         return new double[]{ox + nx * scale, oy + ny * scale, nz2};
     }
 
     private static double[] rotate(double x, double y, double z, Rot r) {
-        if (r.yaw != 0) {
-            double c = Math.cos(r.yaw), s = Math.sin(r.yaw);
-            double nx = x * c + z * s, nz = -x * s + z * c;
-            x = nx; z = nz;
-        }
+        // Minecraft order: pitch first, then yaw, then roll
         if (r.pitch != 0) {
             double c = Math.cos(r.pitch), s = Math.sin(r.pitch);
             double ny = y * c - z * s, nz = y * s + z * c;
             y = ny; z = nz;
+        }
+        if (r.yaw != 0) {
+            double c = Math.cos(r.yaw), s = Math.sin(r.yaw);
+            double nx = x * c + z * s, nz = -x * s + z * c;
+            x = nx; z = nz;
         }
         if (r.roll != 0) {
             double c = Math.cos(r.roll), s = Math.sin(r.roll);
@@ -276,15 +305,25 @@ public class AvatarView extends JComponent {
             g.fill(new Ellipse2D.Float(w / 2f - rad, h * 0.46f - rad, rad * 2, rad * 2));
 
             if (skin == null) setLook(null, false, null);
-            pose(t);
-            followMouse();
+            float rs = (float) Math.min(0.37, w * 0.86 / 1.25 / h);
+            Choreo.Cam rest = new Choreo.Cam().set(0.5f, 0.47f, rs, 1.0f, 0f);
+            float s = introTime();
+            if (s >= 0) {
+                Choreo.intro(s, rest, true, -0.31f, cam, ip);
+                applyIntro();
+            } else {
+                cam.set(rest.x, rest.y, rest.size, rest.focus, rest.yaw);
+                sword = false;
+                pose(t);
+                followMouse();
+            }
 
-            scale = Math.min(h * 0.80 / 34.0, w * 0.86 / 20.0);
-            ox = w / 2.0;
-            oy = h * 0.5 - 8 * scale + 2 * scale;
+            scale = cam.size * h / 16.0;
+            ox = cam.x * w;
+            oy = cam.y * h;
 
             // ground shadow
-            double fy = oy + 24 * scale * Math.cos(camPitch) + 1;
+            double fy = oy + (24 - (24 - 16 * cam.focus)) * scale * Math.cos(camPitch) + 1;
             g.setPaint(new RadialGradientPaint(new Point.Float((float) ox, (float) fy), (float) (7 * scale),
                     new float[]{0f, 1f}, new Color[]{new Color(0, 0, 0, 150), new Color(0, 0, 0, 0)}));
             g.fill(new Ellipse2D.Double(ox - 7 * scale, fy - 2.2 * scale, 14 * scale, 4.4 * scale));
@@ -292,18 +331,22 @@ public class AvatarView extends JComponent {
             build();
             draw(g);
 
+            if (s >= 0 && cam.flash > 0) {
+                g.setColor(new Color(1f, 1f, 1f, Math.min(1f, cam.flash * 0.6f)));
+                g.fillRect(0, 0, w, h);
+            }
             if (hover && onClick != null) {
                 g.setFont(Theme.font(Font.BOLD, 11f));
-                String s = Ui.tr(hint);
+                String label = Ui.tr(hint);
                 FontMetrics fm = g.getFontMetrics();
-                int sw = fm.stringWidth(s) + 18, sh = 22;
+                int sw = fm.stringWidth(label) + 18, sh = 22;
                 int sx = (w - sw) / 2, sy = h - sh - 2;
                 g.setColor(new Color(0, 0, 0, 200));
                 g.fillRoundRect(sx, sy, sw, sh, sh, sh);
                 g.setColor(new Color(255, 255, 255, 120));
                 g.drawRoundRect(sx, sy, sw - 1, sh - 1, sh, sh);
                 g.setColor(Color.WHITE);
-                g.drawString(s, sx + 9, sy + (sh + fm.getAscent() - fm.getDescent()) / 2);
+                g.drawString(label, sx + 9, sy + (sh + fm.getAscent() - fm.getDescent()) / 2);
             }
         } catch (Exception ignored) {
         } finally {
@@ -358,6 +401,7 @@ public class AvatarView extends JComponent {
         // arms (pivot at the shoulders)
         box(s, k, 40, 16, -aw + 1, -2, -2, aw, 12, 4, 0, rArm, -5, 2, 0, body, false);
         if (!legacy) box(s, k, 40, 32, -aw + 1, -2, -2, aw, 12, 4, 0.25, rArm, -5, 2, 0, body, false);
+        if (sword) swordFaces(aw);
         if (legacy) box(s, k, 40, 16, -1, -2, -2, aw, 12, 4, 0, lArm, 5, 2, 0, body, false);
         else {
             box(s, k, 32, 48, -1, -2, -2, aw, 12, 4, 0, lArm, 5, 2, 0, body, false);
@@ -371,6 +415,54 @@ public class AvatarView extends JComponent {
             box(s, k, 16, 48, -2, 0, -2, 4, 12, 4, 0, lLeg, 1.9, 12, 0, null, false);
             box(s, k, 0, 48, -2, 0, -2, 4, 12, 4, 0.25, lLeg, 1.9, 12, 0, null, false);
         }
+    }
+
+    private static BufferedImage swordTex;
+
+    /** An original pixel sword, white blade with a dark grip, in the 16x16 item style. */
+    private static BufferedImage swordTexture() {
+        if (swordTex != null) return swordTex;
+        BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+        // blade along the diagonal from the guard (5,10) to the tip (15,0)
+        for (int i = 0; i < 10; i++) {
+            int x = 5 + i, y = 10 - i;
+            img.setRGB(x, y, 0xFFF4F4F4);
+            if (x + 1 < 16) img.setRGB(x + 1, y, 0xFFBDBDBD);
+            if (y - 1 >= 0 && i > 0) img.setRGB(x, y - 1, 0xFF8C8C8C);
+        }
+        img.setRGB(15, 0, 0xFFFFFFFF);
+        // guard
+        int[][] guard = {{2, 9}, {3, 10}, {4, 11}, {5, 12}, {6, 13}, {3, 9}, {6, 12}};
+        for (int[] q : guard) img.setRGB(q[0], q[1], 0xFF3A3A3A);
+        // grip and pommel
+        img.setRGB(3, 12, 0xFF222222); img.setRGB(2, 13, 0xFF222222); img.setRGB(1, 14, 0xFF555555); img.setRGB(0, 15, 0xFF777777);
+        img.setRGB(4, 11, 0xFF2A2A2A);
+        return swordTex = img;
+    }
+
+    /** The sword held in the right hand: a flat sprite in the arm's y-z plane, blade pointing forwards. */
+    private void swordFaces(int aw) {
+        BufferedImage tex = swordTexture();
+        // grip in the fist; the blade points forwards and a little outwards so its flat side shows
+        double gx = -aw / 2.0 + 1, gy = 9.5, gz = 0.5;
+        double fx = -0.55, fz = -0.835; // forwards (unit length in x-z)
+        double ox = gx - 1.5 * fx, oy = gy - 13.5, oz = gz - 1.5 * fz; // sprite top-left
+        double[] a = xf(ox, oy, oz, rArm, -5, 2, 0, body);
+        double[] b = xf(ox + 16 * fx, oy, oz + 16 * fz, rArm, -5, 2, 0, body);
+        double[] c = xf(ox, oy + 16, oz, rArm, -5, 2, 0, body);
+        double[] d = xf(ox + 16 * fx, oy + 16, oz + 16 * fz, rArm, -5, 2, 0, body);
+        double depth = (b[2] + c[2]) / 2 - 0.5;
+        faces.add(new Face(tex, a, b, c, depth, 1.0));
+        faces.add(new Face(mirror(tex), b, a, d, depth, 0.85));
+    }
+
+    private static BufferedImage swordMirror;
+
+    private static BufferedImage mirror(BufferedImage t) {
+        if (swordMirror != null) return swordMirror;
+        BufferedImage m = new BufferedImage(t.getWidth(), t.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < t.getHeight(); y++) for (int x = 0; x < t.getWidth(); x++) m.setRGB(t.getWidth() - 1 - x, y, t.getRGB(x, y));
+        return swordMirror = m;
     }
 
     private void draw(Graphics2D g) {
