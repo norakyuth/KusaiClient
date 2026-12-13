@@ -141,7 +141,7 @@ public final class ServerManager {
         JsonObject jv = Json.obj(v, "javaVersion");
         String component = jv == null ? "jre-legacy" : Json.str(jv, "component", "jre-legacy");
         String custom = Settings.get().javaPath;
-        Path java = custom != null && !custom.isBlank() ? Paths.get(custom) : JavaRuntime.ensure(component, p);
+        Path java = custom != null && !custom.isBlank() ? Paths.get(custom) : JavaRuntime.ensure(component, jv == null ? 8 : (int) Json.num(jv, "majorVersion", 0), p);
         if (OS.windows()) {
             // javaw has no console; use java.exe for the server so its output can be read.
             Path console = java.resolveSibling("java.exe");

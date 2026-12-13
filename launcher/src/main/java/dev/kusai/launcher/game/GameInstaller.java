@@ -54,7 +54,7 @@ public final class GameInstaller {
         JsonObject jv = Json.obj(vanilla, "javaVersion");
         if (jv != null) component = Json.str(jv, "component", component);
         String customJava = Settings.get().javaPath;
-        out.java = customJava != null && !customJava.isBlank() ? Paths.get(customJava) : JavaRuntime.ensure(component, p);
+        out.java = customJava != null && !customJava.isBlank() ? Paths.get(customJava) : JavaRuntime.ensure(component, jv == null ? 8 : (int) Json.num(jv, "majorVersion", 0), p);
 
         // Libraries + natives
         out.nativesDir = Dirs.ROOT.resolve("natives").resolve(out.versionId);
