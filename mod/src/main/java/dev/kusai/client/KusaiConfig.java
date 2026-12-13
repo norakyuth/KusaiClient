@@ -39,6 +39,17 @@ public class KusaiConfig {
     public SavedOptions saved;
     public boolean pauseMenuButton = true;
     public boolean customTitleScreen = true;
+    /** Main menu background: "panorama" (Minecraft), "aura" (black with aura and lightning) or "custom" (your picture). */
+    public String titleBackground = "aura";
+    public String titleBackgroundPath = null;
+    public boolean titleBackgroundMono = true;
+    public boolean titleLightning = true;
+    // the avatar on the main menu
+    public boolean avatarShow = true;
+    public String avatarAnimation = "idle";
+    public String avatarMainHand = "diamond_sword";
+    public String avatarOffHand = "";
+    public String avatarArmor = "none";
     public boolean zoom = true;
     public boolean thunderSound = true;
     public boolean toggleSneak = false;

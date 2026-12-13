@@ -415,9 +415,18 @@ public class KusaiMenuScreen extends Screen {
                 toggle("Show cape", "The free cape you picked in the launcher", () -> cfg.showCape, v -> cfg.showCape = v);
                 toggle("Show custom skin", "The skin you set in the launcher", () -> cfg.showCustomSkin, v -> cfg.showCustomSkin = v);
                 button("Reload cosmetics", "After changing them in the launcher", "Reload", () -> Cosmetics.load(client));
+                button("Avatar", "Animation, tools in hand, armour", "Customise", () -> client.setScreen(new WardrobeScreen(this)));
             }
             case SETTINGS -> {
                 toggle("KusaiClient main menu", "The Kusai title screen (off = normal Minecraft)", () -> cfg.customTitleScreen, v -> cfg.customTitleScreen = v);
+                choice("Main menu background", "Minecraft world, aura with lightning, or your picture",
+                        () -> switch (cfg.titleBackground) { case "panorama" -> "Minecraft world"; case "custom" -> "My picture"; default -> "Aura & lightning"; },
+                        () -> cfg.titleBackground = nextBg(cfg.titleBackground, -1), () -> cfg.titleBackground = nextBg(cfg.titleBackground, 1));
+                button("Main menu picture", "Pick a PNG or JPG from your computer", "Choose…", TitleBackground::choose);
+                toggle("Black & white picture", "Keeps your picture in KusaiClient's two colours", () -> cfg.titleBackgroundMono, v -> cfg.titleBackgroundMono = v);
+                toggle("Lightning on the main menu", "Storm bolts over the logo", () -> cfg.titleLightning, v -> cfg.titleLightning = v);
+                toggle("Avatar on the main menu", "Your animated player next to the buttons", () -> cfg.avatarShow, v -> cfg.avatarShow = v);
+                button("Avatar", "Animation, tools, armour, cape", "Customise", () -> client.setScreen(new WardrobeScreen(this)));
                 toggle("Button in pause menu", "A KusaiClient button when you press Esc", () -> cfg.pauseMenuButton, v -> cfg.pauseMenuButton = v);
                 toggle("HUD background", "A dark box behind every HUD item", () -> cfg.hudBackground, v -> cfg.hudBackground = v);
                 toggle("Thunder sound", "A rumble with the lightning in the menus", () -> cfg.thunderSound, v -> cfg.thunderSound = v);
@@ -426,6 +435,15 @@ public class KusaiMenuScreen extends Screen {
             }
             default -> {}
         }
+    }
+
+    private static String nextBg(String cur, int dir) {
+        String[] all = {"aura", "panorama", "custom"};
+        int i = java.util.Arrays.asList(all).indexOf(cur);
+        String n = all[Math.floorMod((i < 0 ? 0 : i) + dir, all.length)];
+        String pic = KusaiClient.config.titleBackgroundPath;
+        if (n.equals("custom") && (pic == null || pic.isBlank())) n = all[Math.floorMod((i < 0 ? 0 : i) + dir * 2, all.length)];
+        return n;
     }
 
     private static String nice(String id) {
