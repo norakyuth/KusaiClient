@@ -14,7 +14,7 @@ public final class ClientContent {
     private ClientContent() {}
 
     /** Fast-rendering and optimization mods (all free, open source, on Modrinth). */
-    public static final List<String> PERFORMANCE_PACK = List.of("sodium", "lithium", "ferrite-core", "entityculling", "immediatelyfast");
+    public static final List<String> PERFORMANCE_PACK = List.of("sodium", "lithium", "ferrite-core", "entityculling", "immediatelyfast", "moreculling", "badoptimizations");
     private static final String KUSAI_JAR = "kusai-client.jar";
 
     public static void ensureClientMods(Instance inst, Progress p) throws IOException {

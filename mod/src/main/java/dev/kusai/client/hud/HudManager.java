@@ -11,7 +11,8 @@ public class HudManager {
     public final List<HudModule> modules = List.of(
             new FpsModule(), new CpsModule(cps), new PingModule(), new CoordsModule(),
             new ClockModule(), new SprintModule(), new KeystrokesModule(cps),
-            new ArmorModule(), new PotionModule());
+            new ArmorModule(), new PotionModule(), new DirectionModule(), new MemoryModule(),
+            new DayModule(), new SpeedModule(), new ServerModule());
 
     public void render(DrawContext ctx) {
         MinecraftClient client = MinecraftClient.getInstance();

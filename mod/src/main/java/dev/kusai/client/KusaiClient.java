@@ -13,6 +13,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.gui.screen.GameMenuScreen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
@@ -63,11 +66,16 @@ public class KusaiClient implements ClientModInitializer {
             config.save();
         });
 
-        // Small branding watermark on the title screen.
+        // A KusaiClient button on the title screen and in the pause (Esc) menu.
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
-            if (screen instanceof TitleScreen) {
+            if (screen instanceof TitleScreen && !(screen instanceof dev.kusai.client.screen.KusaiTitleScreen)) {
+                Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("KusaiClient"), b -> client.setScreen(new KusaiMenuScreen(screen)))
+                        .dimensions(4, 4, 80, 20).build());
                 ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) ->
-                        ctx.drawTextWithShadow(client.textRenderer, Text.literal(NAME + " • Right Shift for menu"), 4, 4, config.accentColor));
+                        ctx.drawTextWithShadow(client.textRenderer, Text.literal("Right Shift: menu"), 88, 10, 0x80FFFFFF));
+            } else if (screen instanceof GameMenuScreen gm && gm.shouldShowMenu() && config.pauseMenuButton) {
+                Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("KusaiClient"), b -> client.setScreen(new KusaiMenuScreen(screen)))
+                        .dimensions(w / 2 - 102, 8, 204, 20).build());
             }
         });
         LOG.info("{} loaded", NAME);
@@ -95,7 +103,7 @@ public class KusaiClient implements ClientModInitializer {
         }
 
         // Zoom: hold the key; optionally enable cinematic camera for smoothness.
-        boolean wantZoom = zoomKey.isPressed() && client.currentScreen == null;
+        boolean wantZoom = config.zoom && zoomKey.isPressed() && client.currentScreen == null;
         if (wantZoom != zooming) {
             zooming = wantZoom;
             if (config.zoomSmoothCamera) {

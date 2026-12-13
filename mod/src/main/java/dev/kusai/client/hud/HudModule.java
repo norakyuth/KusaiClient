@@ -19,8 +19,11 @@ public abstract class HudModule {
         this.defaultY = defaultY;
     }
 
+    /** Whether a new player sees this module before switching anything. */
+    public boolean defaultOn = true;
+
     public KusaiConfig.ModuleState state() {
-        return KusaiClient.config.module(id);
+        return KusaiClient.config.module(id, defaultOn);
     }
 
     public boolean enabled() {
@@ -29,7 +32,7 @@ public abstract class HudModule {
 
     public int x() {
         int sw = MinecraftClient.getInstance().getWindow().getScaledWidth();
-        int x = state().x < 0 ? defaultX : state().x;
+        int x = state().x >= 0 ? state().x : defaultX >= 0 ? defaultX : sw + defaultX - width; // negative = from the right
         return Math.max(0, Math.min(x, sw - width));
     }
 

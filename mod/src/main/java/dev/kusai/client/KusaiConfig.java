@@ -20,6 +20,20 @@ public class KusaiConfig {
         public float scale = 1.0f;
     }
 
+    /** The settings FPS Boost mode changed, so turning it off puts them back. */
+    public static class SavedOptions {
+        public String clouds = "FANCY", particles = "ALL";
+        public boolean shadows = true, ao = true;
+        public int biomeBlend = 2, simulation = 12, view = 12;
+        public double entityDistance = 1.0;
+    }
+
+    public boolean fpsBoost = false;
+    public SavedOptions saved;
+    public boolean pauseMenuButton = true;
+    public boolean customTitleScreen = true;
+    public boolean zoom = true;
+
     public Map<String, ModuleState> modules = new LinkedHashMap<>();
     public boolean toggleSprint = false;
     public boolean fullbright = false;
@@ -31,7 +45,15 @@ public class KusaiConfig {
     public boolean showCustomSkin = true;
 
     public ModuleState module(String id) {
-        return modules.computeIfAbsent(id, k -> new ModuleState());
+        return module(id, true);
+    }
+
+    public ModuleState module(String id, boolean defaultOn) {
+        return modules.computeIfAbsent(id, k -> {
+            ModuleState s = new ModuleState();
+            s.enabled = defaultOn;
+            return s;
+        });
     }
 
     public static KusaiConfig load() {
