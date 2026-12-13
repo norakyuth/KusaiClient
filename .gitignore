@@ -7,3 +7,5 @@ out/
 screenshots/
 dist-extra/*.exe
 download-page/*.zip
+packaging/windows/stage/
+packaging/windows/*.exe

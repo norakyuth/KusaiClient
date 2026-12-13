@@ -1,0 +1,44 @@
+name: Release KusaiClient
+
+# Push a tag like v1.0.0 to build the Windows installer and the jar and publish them as a GitHub release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build launcher and in-game client
+        run: ./gradlew build
+      - name: Install NSIS
+        run: sudo apt-get update -q && sudo apt-get install -y -q nsis
+      - name: Get Java 21 for Windows (bundled in the installer)
+        run: |
+          curl -fsSL -o jre.zip "https://api.adoptium.net/v3/binary/latest/21/ga/windows/x64/jre/hotspot/normal/eclipse"
+          mkdir -p packaging/windows/stage
+          unzip -q jre.zip -d packaging/windows/stage
+          mv packaging/windows/stage/jdk-* packaging/windows/stage/runtime
+          test -f packaging/windows/stage/runtime/bin/javaw.exe
+      - name: Build the Windows installer
+        run: |
+          cp build/dist/KusaiClient.jar packaging/windows/stage/
+          cp packaging/windows/KusaiClient.ico packaging/windows/stage/
+          cd packaging/windows && makensis -V2 installer.nsi
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: KusaiClient ${{ github.ref_name }}
+          body_path: packaging/RELEASE_NOTES.md
+          files: |
+            packaging/windows/KusaiClient-Setup.exe
+            build/dist/KusaiClient.jar
