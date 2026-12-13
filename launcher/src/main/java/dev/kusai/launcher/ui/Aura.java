@@ -160,11 +160,27 @@ public class Aura extends JPanel {
     private boolean bgAnimated;
 
     private VideoBackground.Player video;
+    private BufferedImage gifScratch;
+    private boolean bgScaledMono;
+    private java.awt.image.BufferedImage lastVideoFrame, lastVideoGray;
+
+    /** The picture in black and white, so the background matches KusaiClient's two colours. */
+    static BufferedImage gray(BufferedImage src) {
+        BufferedImage out = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_BYTE_GRAY);
+        Graphics2D g = out.createGraphics();
+        g.drawImage(src, 0, 0, null);
+        g.dispose();
+        return out;
+    }
 
     /** Draws the current picture of a video background, covering the window. */
     private boolean drawVideo(Graphics2D g, int w, int h) {
         java.awt.image.BufferedImage img = video.frame(null);
         if (img == null) { g.setColor(Color.BLACK); g.fillRect(0, 0, w, h); return true; }
+        if (dev.kusai.launcher.core.Settings.get().backgroundMono) {
+            if (img != lastVideoFrame) { lastVideoFrame = img; lastVideoGray = gray(img); }
+            img = lastVideoGray;
+        }
         double scale = Math.max((double) w / img.getWidth(), (double) h / img.getHeight());
         int dw = (int) Math.ceil(img.getWidth() * scale), dh = (int) Math.ceil(img.getHeight() * scale);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
@@ -200,15 +216,30 @@ public class Aura extends JPanel {
         double scale = Math.max((double) w / iw, (double) h / ih); // cover the whole window
         int dw = (int) Math.ceil(iw * scale), dh = (int) Math.ceil(ih * scale);
         int x = (w - dw) / 2, y = (h - dh) / 2;
+        boolean mono = dev.kusai.launcher.core.Settings.get().backgroundMono;
         if (bgAnimated) {
-            g.drawImage(bgImage, x, y, dw, dh, this);
+            if (!mono) {
+                g.drawImage(bgImage, x, y, dw, dh, this);
+            } else {
+                // draw the GIF frame small, turn it grey, then stretch it (cheap enough every frame)
+                int sw = Math.max(1, w / 2), sh = Math.max(1, h / 2);
+                if (gifScratch == null || gifScratch.getWidth() != sw || gifScratch.getHeight() != sh)
+                    gifScratch = new BufferedImage(sw, sh, BufferedImage.TYPE_INT_RGB);
+                Graphics2D s = gifScratch.createGraphics();
+                s.drawImage(bgImage, x / 2, y / 2, (dw + 1) / 2, (dh + 1) / 2, this);
+                s.dispose();
+                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                g.drawImage(gray(gifScratch), 0, 0, w, h, null);
+            }
         } else {
-            if (bgScaled == null || bgScaled.getWidth() != w || bgScaled.getHeight() != h) {
+            if (bgScaled == null || bgScaled.getWidth() != w || bgScaled.getHeight() != h || bgScaledMono != mono) {
+                bgScaledMono = mono;
                 bgScaled = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
                 Graphics2D s = bgScaled.createGraphics();
                 s.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
                 s.drawImage(bgImage, x, y, dw, dh, null);
                 s.dispose();
+                if (mono) bgScaled = gray(bgScaled);
             }
             g.drawImage(bgScaled, 0, 0, null);
         }

@@ -155,6 +155,10 @@ public final class Ui {
 
     /** The computer's own Open dialog, for one or more files. Returns an empty array when cancelled. */
     public static File[] openFiles(Component parent, String title, File startDir, boolean multiple, String... extensions) {
+        if (OS_WINDOWS) {
+            File[] modern = windowsExplorerDialog(parent, title, startDir, multiple, extensions);
+            if (modern != null) return modern;
+        }
         Window w = parent == null ? null : (parent instanceof Window win ? win : SwingUtilities.getWindowAncestor(parent));
         FileDialog d = w instanceof Dialog dlg ? new FileDialog(dlg, tr(title), FileDialog.LOAD) : new FileDialog((Frame) (w instanceof Frame fr ? fr : null), tr(title), FileDialog.LOAD);
         d.setMultipleMode(multiple);
@@ -176,6 +180,83 @@ public final class Ui {
         d.setVisible(true);
         File[] files = d.getFiles();
         return files == null ? new File[0] : files;
+    }
+
+    /**
+     * The real Windows 10/11 File Explorer "Open" window (with Quick access, This PC, big thumbnails and the
+     * preview pane). Java's own dialog is the old Windows 95 style one, so this asks Windows for it through
+     * PowerShell. Returns null if that isn't possible, so the caller falls back to Java's dialog.
+     */
+    private static File[] windowsExplorerDialog(Component parent, String title, File startDir, boolean multiple, String... extensions) {
+        String script = String.join("\n",
+                "$ErrorActionPreference = 'Stop'",
+                "Add-Type -AssemblyName System.Windows.Forms",
+                "[Console]::OutputEncoding = [Text.Encoding]::UTF8",
+                "[Windows.Forms.Application]::EnableVisualStyles()",
+                "$d = New-Object Windows.Forms.OpenFileDialog",
+                "$d.Title = $env:KUSAI_TITLE",
+                "$d.Filter = $env:KUSAI_FILTER",
+                "if ($env:KUSAI_DIR) { $d.InitialDirectory = $env:KUSAI_DIR }",
+                "$d.Multiselect = ($env:KUSAI_MULTI -eq '1')",
+                "$d.AutoUpgradeEnabled = $true",
+                "$o = New-Object Windows.Forms.Form",
+                "$o.TopMost = $true; $o.ShowInTaskbar = $false; $o.Opacity = 0; $o.StartPosition = 'CenterScreen'",
+                "$o.Show(); $o.Activate()",
+                "$r = $d.ShowDialog($o)",
+                "$o.Close()",
+                "if ($r -eq [Windows.Forms.DialogResult]::OK) { foreach ($f in $d.FileNames) { [Console]::Out.WriteLine($f) } }",
+                "exit 0");
+        StringBuilder filter = new StringBuilder();
+        if (extensions.length > 0) {
+            StringBuilder pat = new StringBuilder();
+            for (String e : extensions) { if (pat.length() > 0) pat.append(';'); pat.append("*.").append(e); }
+            filter.append(tr("Supported files")).append(" (").append(pat).append(")|").append(pat).append('|');
+        }
+        filter.append(tr("All files")).append(" (*.*)|*.*");
+        try {
+            String encoded = java.util.Base64.getEncoder().encodeToString(script.getBytes(java.nio.charset.StandardCharsets.UTF_16LE));
+            ProcessBuilder pb = new ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-STA",
+                    "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-EncodedCommand", encoded);
+            pb.environment().put("KUSAI_TITLE", tr(title));
+            pb.environment().put("KUSAI_FILTER", filter.toString());
+            pb.environment().put("KUSAI_DIR", startDir != null && startDir.isDirectory() ? startDir.getAbsolutePath() : "");
+            pb.environment().put("KUSAI_MULTI", multiple ? "1" : "0");
+            pb.redirectErrorStream(false);
+            Process proc = pb.start();
+            proc.getOutputStream().close();
+            // Keep the launcher drawing itself while the Windows dialog is open, but block clicks on it.
+            Window owner = parent == null ? null : (parent instanceof Window win ? win : SwingUtilities.getWindowAncestor(parent));
+            java.util.concurrent.atomic.AtomicReference<String> out = new java.util.concurrent.atomic.AtomicReference<>("");
+            java.util.concurrent.atomic.AtomicInteger code = new java.util.concurrent.atomic.AtomicInteger(-1);
+            Runnable wait = () -> {
+                try {
+                    out.set(new String(proc.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+                    proc.getErrorStream().readAllBytes();
+                    code.set(proc.waitFor());
+                } catch (Exception ignored) {}
+            };
+            if (SwingUtilities.isEventDispatchThread()) {
+                SecondaryLoop loop = Toolkit.getDefaultToolkit().getSystemEventQueue().createSecondaryLoop();
+                if (owner != null) owner.setEnabled(false);
+                Thread t = new Thread(() -> { wait.run(); loop.exit(); }, "kusai-file-dialog");
+                t.setDaemon(true);
+                t.start();
+                loop.enter();
+                if (owner != null) { owner.setEnabled(true); owner.toFront(); }
+            } else {
+                wait.run();
+            }
+            if (code.get() != 0) return null;
+            java.util.List<File> files = new java.util.ArrayList<>();
+            for (String line : out.get().split("\\R")) {
+                line = line.strip();
+                if (line.startsWith("\uFEFF")) line = line.substring(1);
+                if (!line.isEmpty()) files.add(new File(line));
+            }
+            return files.toArray(new File[0]);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static final boolean OS_WINDOWS = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win");

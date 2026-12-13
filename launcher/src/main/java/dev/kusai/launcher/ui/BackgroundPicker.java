@@ -24,7 +24,8 @@ import java.util.stream.Stream;
  */
 public class BackgroundPicker extends JPanel {
     private final Runnable changed;
-    private final JLabel thumb = new JLabel("", SwingConstants.CENTER);
+    private final DropBox thumb = new DropBox();
+    private final JCheckBox mono = new JCheckBox(Ui.tr("Black & white"), Settings.get().backgroundMono);
     private final JLabel name = new JLabel(), details = new JLabel();
     private final JButton choose = Ui.button("Choose picture or video…", "folder");
     private final JButton remove = Ui.button("Remove", "trash");
@@ -46,21 +47,27 @@ public class BackgroundPicker extends JPanel {
         this.changed = changed;
         setOpaque(false);
         thumb.setPreferredSize(new Dimension(176, 99));
-        thumb.setOpaque(true);
-        thumb.setBackground(new Color(0x101010));
-        thumb.setForeground(Theme.MUTED);
-        thumb.setBorder(BorderFactory.createLineBorder(Theme.BORDER));
         add(thumb, BorderLayout.WEST);
 
         name.setForeground(Theme.TEXT);
         name.setFont(Theme.font(Font.BOLD, 13f));
         details.setForeground(Theme.MUTED);
-        JLabel hint = Ui.muted("PNG, JPG, GIF  •  MP4 or MOV video up to 2 minutes");
+        JLabel hint = Ui.muted("Drag a file onto the box, or choose one  •  PNG, JPG, GIF, MP4/MOV up to 2 min");
         hint.setFont(Theme.font(Font.PLAIN, 11f));
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         buttons.setOpaque(false);
         buttons.add(choose);
         buttons.add(remove);
+        mono.setOpaque(false);
+        mono.setFont(Theme.font(Font.PLAIN, 12f));
+        mono.setToolTipText(Ui.tr("Shows your picture or video in black and white, like the rest of KusaiClient"));
+        mono.addActionListener(e -> {
+            Settings.get().backgroundMono = mono.isSelected();
+            save();
+            refresh();
+            changed.run();
+        });
+        buttons.add(mono);
         JPanel text = new JPanel(new GridLayout(4, 1, 0, 2));
         text.setOpaque(false);
         text.add(name);
@@ -70,6 +77,7 @@ public class BackgroundPicker extends JPanel {
         add(text, BorderLayout.CENTER);
 
         choose.addActionListener(e -> choose());
+        enableDrop();
         remove.addActionListener(e -> {
             Settings s = Settings.get();
             delete(s.backgroundImage);
@@ -90,25 +98,74 @@ public class BackgroundPicker extends JPanel {
         boolean has = path != null && !path.isBlank() && new File(path).exists();
         remove.setVisible(has);
         if (!has) {
-            thumb.setIcon(null);
-            thumb.setText(Ui.tr("No picture"));
+            thumb.picture = null;
+            thumb.setText("");
             name.setText(Ui.tr("No picture chosen"));
             details.setText(Ui.tr("The animated aura is used"));
             return;
         }
+        thumb.picture = null;
         thumb.setText(Ui.tr("Loading…"));
-        thumb.setIcon(null);
         Ui.async(this, () -> factsOfSaved(new File(path)), f -> {
             thumb.setText("");
-            thumb.setIcon(f.preview() == null ? null : new ImageIcon(cover(f.preview(), 176, 99)));
+            thumb.picture = f.preview() == null ? null : cover(look(f.preview()), 176, 99);
+            thumb.repaint();
             name.setText(f.name());
             details.setText(f.text());
         }, () -> { thumb.setText("?"); name.setText(new File(path).getName()); details.setText(""); });
     }
 
+    private static final java.util.Set<String> TYPES = java.util.Set.of("png", "jpg", "jpeg", "gif", "mp4", "mov", "m4v");
+
     private void choose() {
-        File f = Ui.openFile(this, "Choose a background picture or video", Ui.picturesDir(), "png", "jpg", "jpeg", "gif", "mp4", "mov", "m4v");
+        File f = Ui.openFile(this, "Choose a background picture or video", Ui.picturesDir(), TYPES.stream().sorted().toArray(String[]::new));
         if (f == null) return;
+        take(f);
+    }
+
+    private static boolean supported(File f) {
+        String n = f.getName();
+        int i = n.lastIndexOf('.');
+        return f.isFile() && i > 0 && TYPES.contains(n.substring(i + 1).toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /** Lets you drop a picture or video from File Explorer straight onto the box. */
+    private void enableDrop() {
+        TransferHandler h = new TransferHandler() {
+            @Override public boolean canImport(TransferSupport t) {
+                boolean ok = t.isDataFlavorSupported(java.awt.datatransfer.DataFlavor.javaFileListFlavor);
+                if (ok && t.isDrop()) t.setDropAction(COPY);
+                return ok;
+            }
+
+            @Override public boolean importData(TransferSupport t) {
+                try {
+                    @SuppressWarnings("unchecked")
+                    java.util.List<File> files = (java.util.List<File>) t.getTransferable().getTransferData(java.awt.datatransfer.DataFlavor.javaFileListFlavor);
+                    File f = files.stream().filter(BackgroundPicker::supported).findFirst().orElse(null);
+                    if (f == null) {
+                        SwingUtilities.invokeLater(() -> Ui.info(BackgroundPicker.this, "Drop a PNG, JPG or GIF picture, or an MP4 or MOV video."));
+                        return false;
+                    }
+                    SwingUtilities.invokeLater(() -> take(f)); // after the drop finishes
+                    return true;
+                } catch (Exception e) {
+                    return false;
+                }
+            }
+        };
+        setTransferHandler(h);
+        thumb.setTransferHandler(h);
+        thumb.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        thumb.setToolTipText(Ui.tr("Click to choose, or drag a picture or video here"));
+        thumb.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override public void mouseClicked(java.awt.event.MouseEvent e) { choose(); }
+            @Override public void mouseEntered(java.awt.event.MouseEvent e) { thumb.hover = true; thumb.repaint(); }
+            @Override public void mouseExited(java.awt.event.MouseEvent e) { thumb.hover = false; thumb.repaint(); }
+        });
+    }
+
+    private void take(File f) {
         Window owner = SwingUtilities.getWindowAncestor(this);
         JDialog wait = waitDialog(owner, Ui.tr("Reading ") + f.getName() + "…");
         Ui.async(this, () -> factsOfFile(f), facts -> {
@@ -124,35 +181,122 @@ public class BackgroundPicker extends JPanel {
     }
 
     /** A big preview with the details, and "Use it" / "Cancel". */
+    /** A black and white KusaiClient window with a big preview, the details, and "Use it" / "Cancel". */
     private boolean confirm(Facts f) {
-        JPanel p = new JPanel(new BorderLayout(0, 12));
+        Window owner = SwingUtilities.getWindowAncestor(this);
+        JDialog d = new JDialog(owner, Ui.tr("Background preview"), Dialog.ModalityType.APPLICATION_MODAL);
+        boolean[] ok = {false};
+        JPanel p = new JPanel(new BorderLayout(0, 14));
+        p.setBackground(Color.BLACK);
+        p.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(255, 255, 255, 60)), new EmptyBorder(18, 18, 18, 18)));
+        JLabel head = new JLabel(Ui.tr("Use this as your background?"));
+        head.setFont(Theme.font(Font.BOLD, 16f));
+        head.setForeground(Color.WHITE);
+        p.add(head, BorderLayout.NORTH);
         JLabel big = new JLabel();
         big.setHorizontalAlignment(SwingConstants.CENTER);
-        if (f.preview() != null) big.setIcon(new ImageIcon(fit(f.preview(), 560, 315)));
+        if (f.preview() != null) big.setIcon(new ImageIcon(fit(look(f.preview()), 560, 315)));
         big.setOpaque(true);
-        big.setBackground(Color.BLACK);
+        big.setBackground(new Color(0x0A0A0A));
+        big.setBorder(BorderFactory.createLineBorder(new Color(255, 255, 255, 40)));
         big.setPreferredSize(new Dimension(560, 315));
         p.add(big, BorderLayout.CENTER);
-        JPanel info = new JPanel(new GridLayout(0, 2, 16, 4));
+        JPanel bottom = new JPanel(new BorderLayout(0, 14));
+        bottom.setOpaque(false);
+        JPanel info = new JPanel(new GridLayout(0, 2, 16, 5));
+        info.setOpaque(false);
         row(info, "Name", f.name());
         row(info, "Type", f.type());
         if (f.width() > 0) row(info, "Resolution", f.width() + " × " + f.height() + "  (" + quality(f.width(), f.height()) + ")");
         if (f.seconds() > 0) row(info, "Length", time(f.seconds()));
         row(info, "File size", size(f.bytes()));
-        p.add(info, BorderLayout.SOUTH);
-        Object[] opts = {Ui.tr("Use as background"), Ui.tr("Cancel")};
-        return JOptionPane.showOptionDialog(this, p, Ui.tr("Background preview"), JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
-                null, opts, opts[0]) == 0;
+        bottom.add(info, BorderLayout.CENTER);
+        JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        btns.setOpaque(false);
+        JButton cancel = Ui.button("Cancel", null);
+        JButton use = Ui.primary("Use as background", null);
+        cancel.addActionListener(e -> d.dispose());
+        use.addActionListener(e -> { ok[0] = true; d.dispose(); });
+        btns.add(cancel);
+        btns.add(use);
+        bottom.add(btns, BorderLayout.SOUTH);
+        p.add(bottom, BorderLayout.SOUTH);
+        d.setContentPane(p);
+        d.getRootPane().setDefaultButton(use);
+        d.pack();
+        d.setLocationRelativeTo(owner);
+        d.setVisible(true);
+        return ok[0];
+    }
+
+    /** Previews follow the Black & white switch. */
+    private static BufferedImage look(BufferedImage img) {
+        return Settings.get().backgroundMono ? Aura.gray(img) : img;
     }
 
     private static void row(JPanel p, String k, String v) {
         JLabel a = new JLabel(Ui.tr(k));
+        a.setFont(Theme.font(Font.PLAIN, 13f));
         a.setForeground(Theme.MUTED);
         JLabel b = new JLabel(v);
-        b.setForeground(Theme.TEXT);
+        b.setFont(Theme.font(Font.BOLD, 13f));
+        b.setForeground(Color.WHITE);
         p.add(a);
         p.add(b);
     }
+
+    /** The picture box: shows the chosen picture, or a drop area with an upload arrow when empty. */
+    private static final class DropBox extends JLabel {
+        BufferedImage picture;
+        boolean hover;
+
+        DropBox() {
+            super("", SwingConstants.CENTER);
+            setForeground(Theme.MUTED);
+            setFont(Theme.font(Font.PLAIN, 12f));
+        }
+
+        @Override protected void paintComponent(Graphics g0) {
+            Graphics2D g = (Graphics2D) g0.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            int w = getWidth(), h = getHeight();
+            g.setColor(hover ? new Color(0x1A1A1A) : new Color(0x0C0C0C));
+            g.fillRoundRect(0, 0, w - 1, h - 1, 12, 12);
+            if (picture != null) {
+                Shape clip = g.getClip();
+                g.clip(new java.awt.geom.RoundRectangle2D.Float(0, 0, w - 1, h - 1, 12, 12));
+                g.drawImage(picture, 0, 0, w, h, null);
+                g.setClip(clip);
+                g.setColor(hover ? Color.WHITE : new Color(255, 255, 255, 60));
+                g.drawRoundRect(0, 0, w - 1, h - 1, 12, 12);
+            } else {
+                g.setColor(hover ? Color.WHITE : new Color(255, 255, 255, 110));
+                g.setStroke(new BasicStroke(1.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[]{5f, 4f}, 0f));
+                g.drawRoundRect(1, 1, w - 3, h - 3, 12, 12);
+                if (getText().isEmpty()) {
+                    // upload arrow into a tray
+                    int cx = w / 2, top = h / 2 - 30;
+                    g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    g.drawLine(cx, top + 4, cx, top + 20);
+                    g.drawLine(cx - 6, top + 10, cx, top + 4);
+                    g.drawLine(cx + 6, top + 10, cx, top + 4);
+                    g.drawPolyline(new int[]{cx - 12, cx - 12, cx + 12, cx + 12}, new int[]{top + 16, top + 24, top + 24, top + 16}, 4);
+                    g.setFont(Theme.font(Font.BOLD, 12f));
+                    g.setColor(Color.WHITE);
+                    String a = Ui.tr("Drop picture or video");
+                    g.drawString(a, cx - g.getFontMetrics().stringWidth(a) / 2, top + 44);
+                    g.setFont(Theme.font(Font.PLAIN, 11f));
+                    g.setColor(Theme.MUTED);
+                    String b = Ui.tr("or click to choose");
+                    g.drawString(b, cx - g.getFontMetrics().stringWidth(b) / 2, top + 59);
+                }
+            }
+            g.dispose();
+            super.paintComponent(g0);
+        }
+    }
+
 
     private void use(File f, Facts facts) {
         Settings s = Settings.get();
@@ -295,7 +439,7 @@ public class BackgroundPicker extends JPanel {
         return img.getScaledInstance(Math.max(1, (int) (img.getWidth() * s)), Math.max(1, (int) (img.getHeight() * s)), Image.SCALE_SMOOTH);
     }
 
-    private static Image cover(BufferedImage img, int w, int h) {
+    private static BufferedImage cover(BufferedImage img, int w, int h) {
         BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = out.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
