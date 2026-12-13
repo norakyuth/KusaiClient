@@ -31,6 +31,7 @@ public class ServersPanel extends JPanel {
     private final JComboBox<String> difficulty = new JComboBox<>(new String[]{"peaceful", "easy", "normal", "hard"});
     private final JCheckBox pvp = new JCheckBox(Ui.tr("PvP"));
     private final JCheckBox cracked = new JCheckBox(Ui.tr("Allow cracked accounts (online-mode off)"));
+    private final JCheckBox kusaiOnly = new JCheckBox(Ui.tr("Only KusaiClient players can join"));
     private final JCheckBox eula = new JCheckBox(Ui.tr("I agree to the Minecraft EULA"));
     private final JButton startStop = Ui.primary("Start server", "play");
     private final JLabel status = new JLabel(Ui.tr(" "));
@@ -53,6 +54,8 @@ public class ServersPanel extends JPanel {
         };
         gamemode.setRenderer(trRenderer);
         difficulty.setRenderer(trRenderer);
+        kusaiOnly.setToolTipText(Ui.tr("Players must use KusaiClient (its 1.21.11 profile) to join. Uses Fabric 1.21.11."));
+        kusaiOnly.addActionListener(e -> lockForKusai());
         list.setCellRenderer((l, v, i, sel, f) -> {
             JLabel lab = new JLabel(Ui.tr("<html><b>") + v.name + "</b><br><span style='color:#8A90A2'>" + v.mcVersion + " • "
                     + (v.type.equals("fabric") ? "Fabric" : "Vanilla") + (ServerManager.isRunning(v) ? " • <span style='color:#FFFFFF'>\u25CF online</span>" : "") + "</span></html>");
@@ -92,6 +95,7 @@ public class ServersPanel extends JPanel {
             .add("Difficulty", difficulty)
             .full(pvp)
             .full(cracked)
+            .full(kusaiOnly)
             .full(eulaRow)
             .filler();
         JPanel settingsTab = new JPanel(new BorderLayout());
@@ -177,8 +181,9 @@ public class ServersPanel extends JPanel {
     private void edit(ServerConfig c) {
         editing = c;
         boolean on = c != null;
-        for (JComponent comp : new JComponent[]{name, version, type, ram, port, maxPlayers, motd, gamemode, difficulty, pvp, cracked, eula, startStop, commandField})
+        for (JComponent comp : new JComponent[]{name, version, type, ram, port, maxPlayers, motd, gamemode, difficulty, pvp, cracked, kusaiOnly, eula, startStop, commandField})
             comp.setEnabled(on);
+        lockForKusai();
         consoleHolder.removeAll();
         if (!on) {
             joinInfo.setText(Ui.tr("Click \"Create server\" to make your first server."));
@@ -197,11 +202,24 @@ public class ServersPanel extends JPanel {
         difficulty.setSelectedItem(c.difficulty);
         pvp.setSelected(c.pvp);
         cracked.setSelected(!c.onlineMode);
+        kusaiOnly.setSelected(c.kusaiOnly);
+        lockForKusai();
         eula.setSelected(ServerManager.eulaAccepted(c));
         consoleHolder.add(new JScrollPane(console(c)));
         consoleHolder.revalidate();
         consoleHolder.repaint();
         updateRunning();
+    }
+
+    /** Kusai-only servers must run Fabric on the client's Minecraft version, so lock those two fields. */
+    private void lockForKusai() {
+        boolean k = editing != null && kusaiOnly.isSelected();
+        if (k) {
+            version.setSelectedItem(Settings.CLIENT_MC_VERSION);
+            type.setSelectedIndex(1);
+        }
+        version.setEnabled(editing != null && !k);
+        type.setEnabled(editing != null && !k);
     }
 
     private JTextArea console(ServerConfig c) {
@@ -268,6 +286,7 @@ public class ServersPanel extends JPanel {
         editing.difficulty = (String) difficulty.getSelectedItem();
         editing.pvp = pvp.isSelected();
         editing.onlineMode = !cracked.isSelected();
+        editing.kusaiOnly = kusaiOnly.isSelected();
         try {
             ServerManager.save(editing);
             if (eula.isSelected()) ServerManager.acceptEula(editing);

@@ -3,11 +3,15 @@
   "id": "kusai",
   "version": "${version}",
   "name": "KusaiClient",
-  "description": "KusaiClient in-game features: HUD, zoom, fullbright, toggle sprint and cosmetics.",
+  "description": "KusaiClient in-game features: HUD, zoom, fullbright, toggle sprint and cosmetics. On a server it lets only KusaiClient players join.",
   "authors": ["Kusai"],
   "license": "MIT",
-  "environment": "client",
-  "entrypoints": { "client": ["dev.kusai.client.KusaiClient"] },
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.kusai.server.KusaiNet"],
+    "client": ["dev.kusai.client.KusaiClient"],
+    "server": ["dev.kusai.server.KusaiServerGuard"]
+  },
   "mixins": ["kusai.mixins.json"],
   "depends": { "fabricloader": ">=0.18.0", "minecraft": "~1.21.11", "fabric-api": "*", "java": ">=21" }
 }

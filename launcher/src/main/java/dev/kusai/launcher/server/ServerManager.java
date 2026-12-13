@@ -30,6 +30,8 @@ public final class ServerManager {
         public String gamemode = "survival";
         public String difficulty = "normal";
         public boolean pvp = true;
+        /** Only players using KusaiClient can join (needs Fabric + the client's Minecraft version). */
+        public boolean kusaiOnly = false;
 
         public Path dir() { return Dirs.servers().resolve(Instance.safeName(name)); }
         @Override public String toString() { return name + "  •  " + mcVersion + " " + (type.equals("fabric") ? "Fabric" : "Vanilla"); }
@@ -107,6 +109,12 @@ public final class ServerManager {
             }
             Files.deleteIfExists(jar);
             Http.download(new Http.Download(GameInstaller.FABRIC_META + "/versions/loader/" + c.mcVersion + "/" + loader + "/" + installer + "/server/jar", jar, null, -1));
+            // Give Fabric the vanilla server ourselves (checked download from Mojang), instead of letting it fetch one.
+            JsonObject v = GameInstaller.vanillaJson(c.mcVersion);
+            JsonObject server = Json.obj(Json.obj(v, "downloads"), "server");
+            if (server == null) throw new IOException("Mojang has no server download for " + c.mcVersion + ".");
+            Http.download(new Http.Download(Json.str(server, "url"), c.dir().resolve("vanilla-server.jar"), Json.str(server, "sha1"), Json.num(server, "size", -1)));
+            Files.writeString(c.dir().resolve("fabric-server-launcher.properties"), "serverJar=vanilla-server.jar\n");
         } else {
             JsonObject v = GameInstaller.vanillaJson(c.mcVersion);
             JsonObject server = Json.obj(Json.obj(v, "downloads"), "server");
@@ -122,7 +130,13 @@ public final class ServerManager {
         if (isRunning(c)) throw new IOException("This server is already running.");
         if (!eulaAccepted(c)) throw new IOException("You need to accept the Minecraft EULA first.");
         save(c);
+        if (c.kusaiOnly) {
+            c.type = "fabric";
+            c.mcVersion = Settings.CLIENT_MC_VERSION;
+            save(c);
+        }
         Path jar = install(c, p);
+        setupKusaiOnly(c, p);
         JsonObject v = GameInstaller.vanillaJson(c.mcVersion);
         JsonObject jv = Json.obj(v, "javaVersion");
         String component = jv == null ? "jre-legacy" : Json.str(jv, "component", "jre-legacy");
@@ -151,6 +165,35 @@ public final class ServerManager {
         t.setDaemon(true);
         t.start();
         return proc;
+    }
+
+    /** Puts the Kusai check (the client mod, which also runs on servers) and Fabric API in the server's mods, or takes it out. */
+    private static void setupKusaiOnly(ServerConfig c, Progress p) throws IOException {
+        Path mods = c.dir().resolve("mods");
+        Path guard = mods.resolve("kusai-client.jar");
+        if (!c.kusaiOnly) {
+            Files.deleteIfExists(guard);
+            return;
+        }
+        Files.createDirectories(mods);
+        p.status("Setting up \"Only KusaiClient players\"…");
+        try (InputStream in = ServerManager.class.getResourceAsStream("/bundled/kusai-mod.jar")) {
+            if (in == null) throw new IOException("This build of the launcher has no Kusai mod inside.");
+            Files.copy(in, guard, StandardCopyOption.REPLACE_EXISTING);
+        }
+        boolean hasApi;
+        try (Stream<Path> s = Files.list(mods)) {
+            hasApi = s.anyMatch(f -> f.getFileName().toString().startsWith("fabric-api-"));
+        }
+        if (!hasApi) {
+            Instance target = new Instance();
+            target.mcVersion = c.mcVersion;
+            JsonObject v = dev.kusai.launcher.content.Modrinth.INSTANCE.bestVersion("fabric-api", target, dev.kusai.launcher.content.ContentType.MOD);
+            JsonObject file = v == null ? null : dev.kusai.launcher.content.Modrinth.primaryFile(v);
+            if (file == null) throw new IOException("Could not find Fabric API for " + c.mcVersion + ".");
+            String sha1 = Json.obj(file, "hashes") == null ? null : Json.str(Json.obj(file, "hashes"), "sha1");
+            Http.download(new Http.Download(Json.str(file, "url"), mods.resolve(Json.str(file, "filename")), sha1, Json.num(file, "size", -1)));
+        }
     }
 
     public static void command(ServerConfig c, String cmd) throws IOException {

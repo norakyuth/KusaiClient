@@ -5,6 +5,7 @@ import dev.kusai.client.hud.HudManager;
 import dev.kusai.client.mixin.SimpleOptionAccessor;
 import dev.kusai.client.screen.KusaiMenuScreen;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -40,6 +41,8 @@ public class KusaiClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        // Answer Kusai-only servers: listening on this channel is what lets us in.
+        ClientConfigurationNetworking.registerGlobalReceiver(dev.kusai.server.KusaiNet.Hello.ID, (payload, context) -> {});
         config = KusaiConfig.load();
         hud = new HudManager();
 
