@@ -48,7 +48,7 @@ li::before{content:attr(data-n);position:absolute;left:18px;top:16px;width:30px;
   <div class="hero"><h1 id="title">KUSAI</h1><canvas id="bolts" aria-hidden="true"></canvas></div>
   <p class="sub">Minecraft client for Windows. Java is included.</p>
   <a id="dl" class="btn" href="https://github.com/norakyuth/KusaiClient/releases/latest/download/KusaiClient-Setup.exe">Download for Windows</a>
-  <div class="meta">KusaiClient-Setup.exe · 35 MB · newest version · Java included · <a href="https://github.com/norakyuth/KusaiClient/releases/latest/download/KusaiClient.jar">.jar for Mac / Linux</a></div>
+  <div class="meta"><span id="ver">Version 1.0.7</span> · <span id="size">35 MB</span> · Java included · <a href="https://github.com/norakyuth/KusaiClient/releases/latest/download/KusaiClient.jar">.jar for Mac / Linux</a></div>
   <div id="msg" role="status"></div>
   <ol>
     <li data-n="1"><b>Download</b><span>Click the button above. Chrome saves KusaiClient-Setup.exe to your Downloads folder.</span></li>
@@ -57,6 +57,16 @@ li::before{content:attr(data-n);position:absolute;left:18px;top:16px;width:30px;
   </ol>
   <p class="alt">All versions and source code: <a href="https://github.com/norakyuth/KusaiClient/releases">github.com/norakyuth/KusaiClient</a></p>
 </main>
+<script>
+fetch('https://api.github.com/repos/norakyuth/KusaiClient/releases/latest')
+  .then(r => r.ok ? r.json() : null)
+  .then(r => {
+    if (!r || !r.tag_name) return;
+    document.getElementById('ver').textContent = 'Version ' + r.tag_name.replace(/^v/, '');
+    const exe = (r.assets || []).find(a => a.name === 'KusaiClient-Setup.exe');
+    if (exe) document.getElementById('size').textContent = Math.round(exe.size / 1e6) + ' MB';
+  }).catch(() => {});
+</script>
 <script>
 {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
