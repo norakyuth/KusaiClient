@@ -169,6 +169,7 @@ public final class CosmeticsManager {
                 }
             }
             BufferedImage skin = acc == null ? null : skinImage(acc);
+            if (skin == null && acc != null) skin = defaultSkin(); // the KusaiClient skin, as in the 3D view
             if (skin != null) {
                 g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
                 g.drawImage(skin, 0, 0, size, size, 8, 8, 16, 16, null);
