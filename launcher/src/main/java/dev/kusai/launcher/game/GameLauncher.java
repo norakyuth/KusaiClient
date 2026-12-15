@@ -138,10 +138,20 @@ public final class GameLauncher {
         return b.toString();
     }
 
-    /** First launch only: uncap FPS and turn off VSync so the game can run as fast as your PC allows. */
+    /** First launch: uncap FPS, turn off VSync and use GUI scale 3. Existing profiles get GUI scale 3 once. */
     private static void writeDefaultOptions(Path gameDir) throws IOException {
         Path opt = gameDir.resolve("options.txt");
-        if (Files.exists(opt)) return;
-        Files.writeString(opt, "maxFps:260\nenableVsync:false\ngraphicsMode:0\nrenderDistance:12\nsimulationDistance:8\nentityShadows:false\n");
+        Path gui3 = gameDir.resolve(".kusai-gui3");
+        if (!Files.exists(opt)) {
+            Files.writeString(opt, "maxFps:260\nenableVsync:false\ngraphicsMode:0\nrenderDistance:12\nsimulationDistance:8\nentityShadows:false\nguiScale:3\n");
+        } else if (!Files.exists(gui3)) {
+            // once per profile: switch existing installs to GUI scale 3 (players can change it again in Options)
+            java.util.List<String> lines = new java.util.ArrayList<>(Files.readAllLines(opt));
+            boolean found = false;
+            for (int i = 0; i < lines.size(); i++) if (lines.get(i).startsWith("guiScale:")) { lines.set(i, "guiScale:3"); found = true; }
+            if (!found) lines.add("guiScale:3");
+            Files.write(opt, lines);
+        }
+        if (!Files.exists(gui3)) Files.writeString(gui3, "GUI scale 3 applied once by KusaiClient\n");
     }
 }
