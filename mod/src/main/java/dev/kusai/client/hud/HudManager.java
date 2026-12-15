@@ -22,8 +22,12 @@ public class HudManager {
         MinecraftClient client = MinecraftClient.getInstance();
         cps.poll(client);
         if (client.options.hudHidden || client.getDebugHud().shouldShowDebugHud()) return;
+        float f = HudModule.factor();
+        ctx.getMatrices().pushMatrix();
+        if (f != 1f) ctx.getMatrices().scale(f, f);
         for (HudModule m : modules) {
             if (m.enabled()) m.draw(ctx, client, false);
         }
+        ctx.getMatrices().popMatrix();
     }
 }

@@ -450,6 +450,8 @@ public class KusaiMenuScreen extends Screen {
                 button("Avatar", "Animation, tools, armour, cape", "Customise", () -> client.setScreen(new WardrobeScreen(this)));
                 toggle("Button in pause menu", "A KusaiClient button when you press Esc", () -> cfg.pauseMenuButton, v -> cfg.pauseMenuButton = v);
                 toggle("HUD background", "A dark box behind every HUD item", () -> cfg.hudBackground, v -> cfg.hudBackground = v);
+                choice("HUD scale", "Size of the HUD and Edit HUD, separate from GUI scale", () -> cfg.hudScale <= 0 ? "Same as GUI" : cfg.hudScale + "x",
+                        () -> { cfg.hudScale = Math.floorMod(cfg.hudScale - 1, 5); cfg.save(); }, () -> { cfg.hudScale = (cfg.hudScale + 1) % 5; cfg.save(); });
                 toggle("Thunder sound", "A rumble with the lightning in the menus", () -> cfg.thunderSound, v -> cfg.thunderSound = v);
                 button("Edit HUD", "Drag HUD items anywhere on screen", "Open", () -> client.setScreen(new HudEditorScreen(this)));
                 button("Minecraft options", "The normal Minecraft settings", "Open", () -> client.setScreen(new net.minecraft.client.gui.screen.option.OptionsScreen(this, o)));
@@ -1012,6 +1014,7 @@ public class KusaiMenuScreen extends Screen {
         cfg.zoomFactor = 4;
         cfg.zoomSmoothCamera = true;
         cfg.hudBackground = true;
+        cfg.hudScale = 2;
         if (cfg.fullbright) { cfg.fullbright = false; KusaiClient.applyFullbright(client); }
         cfg.save();
     }

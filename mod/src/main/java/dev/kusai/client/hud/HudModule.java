@@ -34,14 +34,25 @@ public abstract class HudModule {
     public int w() { return Math.max(1, Math.round(width * state().scale)); }
     public int h() { return Math.max(1, Math.round(height * state().scale)); }
 
+    /** How much smaller or bigger the HUD is than the game GUI (HUD scale / GUI scale). */
+    public static float factor() {
+        int hs = KusaiClient.config.hudScale;
+        if (hs <= 0) return 1f;
+        double gui = MinecraftClient.getInstance().getWindow().getScaleFactor();
+        return gui <= 0 ? 1f : (float) (hs / gui);
+    }
+    /** Screen size in HUD units. */
+    public static int hudWidth() { return (int) Math.ceil(MinecraftClient.getInstance().getWindow().getScaledWidth() / factor()); }
+    public static int hudHeight() { return (int) Math.ceil(MinecraftClient.getInstance().getWindow().getScaledHeight() / factor()); }
+
     public int x() {
-        int sw = MinecraftClient.getInstance().getWindow().getScaledWidth();
+        int sw = hudWidth();
         int x = state().x >= 0 ? state().x : defaultX >= 0 ? defaultX : sw + defaultX - w(); // negative = from the right
         return Math.max(0, Math.min(x, sw - w()));
     }
 
     public int y() {
-        int sh = MinecraftClient.getInstance().getWindow().getScaledHeight();
+        int sh = hudHeight();
         int y = state().y < 0 ? defaultY : state().y;
         return Math.max(0, Math.min(y, sh - h()));
     }
@@ -59,8 +70,7 @@ public abstract class HudModule {
 
     /** Moves the module to a corner: 0 top left, 1 top right, 2 bottom left, 3 bottom right, 4 top middle. */
     public void snap(int corner) {
-        var win = MinecraftClient.getInstance().getWindow();
-        int sw = win.getScaledWidth(), sh = win.getScaledHeight();
+        int sw = hudWidth(), sh = hudHeight();
         KusaiConfig.ModuleState st = state();
         st.corner = corner;
         switch (corner) {

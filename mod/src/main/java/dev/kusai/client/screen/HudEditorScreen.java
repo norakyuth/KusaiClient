@@ -33,6 +33,10 @@ public class HudEditorScreen extends Screen {
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         ctx.fill(0, 0, width, height, 0x60000000);
         int accent = KusaiClient.config.accentColor | 0xFF000000;
+        float f = HudModule.factor();
+        mouseX = (int) (mouseX / f); mouseY = (int) (mouseY / f);
+        ctx.getMatrices().pushMatrix();
+        if (f != 1f) ctx.getMatrices().scale(f, f);
         for (HudModule m : KusaiClient.hud.modules) {
             int x = m.x(), y = m.y();
             m.draw(ctx, client, true);
@@ -41,6 +45,8 @@ public class HudEditorScreen extends Screen {
             ctx.drawStrokedRectangle(x - 1, y - 1, m.w() + 2, m.h() + 2, border);
             if (!m.enabled()) ctx.fill(x, y, x + m.w(), y + m.h(), 0x80300000);
         }
+        ctx.getMatrices().popMatrix();
+        mouseX = (int) (mouseX * f); mouseY = (int) (mouseY * f);
         ctx.drawCenteredTextWithShadow(textRenderer, "Drag to move • Right-click to hide/show", width / 2, 8, 0xFFFFFFFF);
         super.render(ctx, mouseX, mouseY, delta);
     }
@@ -61,7 +67,9 @@ public class HudEditorScreen extends Screen {
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
         if (super.mouseClicked(click, doubled)) return true;
-        HudModule m = at(click.x(), click.y());
+        float f = HudModule.factor();
+        double mx = click.x() / f, my = click.y() / f;
+        HudModule m = at(mx, my);
         if (m == null) return false;
         if (click.button() == 1) {
             m.state().enabled = !m.state().enabled;
@@ -69,16 +77,17 @@ public class HudEditorScreen extends Screen {
             return true;
         }
         dragging = m;
-        grabX = click.x() - m.x();
-        grabY = click.y() - m.y();
+        grabX = mx - m.x();
+        grabY = my - m.y();
         return true;
     }
 
     @Override
     public boolean mouseDragged(Click click, double offsetX, double offsetY) {
         if (dragging != null) {
-            dragging.state().x = (int) Math.round(click.x() - grabX);
-            dragging.state().y = (int) Math.round(click.y() - grabY);
+            float f = HudModule.factor();
+            dragging.state().x = (int) Math.round(click.x() / f - grabX);
+            dragging.state().y = (int) Math.round(click.y() / f - grabY);
             dragging.state().x = dragging.x();
             dragging.state().y = dragging.y();
             return true;

@@ -66,6 +66,8 @@ public class KusaiConfig {
     public boolean zoomSmoothCamera = true;
     public float zoomFactor = 4.0f;
     public boolean hudBackground = true;
+    /** Size of the HUD and Edit HUD, like a GUI scale: 0 = same as the game GUI scale. */
+    public int hudScale = 2;
     public int accentColor = 0xFFFFFFFF;
     public boolean showCape = true;
     public boolean showCustomSkin = true;
