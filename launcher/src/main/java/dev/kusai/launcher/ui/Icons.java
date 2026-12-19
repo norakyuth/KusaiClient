@@ -66,6 +66,20 @@ public final class Icons {
                         g.draw(new Path2D.Double() {{ moveTo(7, 10); lineTo(12, 15); lineTo(17, 10); }});
                         g.draw(new Line2D.Double(4, 20, 20, 20));
                     }
+                    case "packs" -> {
+                        g.draw(new RoundRectangle2D.Double(4, 4, 16, 16, 3, 3));
+                        g.draw(new Line2D.Double(4, 10, 20, 10));
+                        g.draw(new Line2D.Double(12, 10, 12, 20));
+                        g.fill(new Rectangle2D.Double(6.5, 12.5, 3, 3));
+                        g.fill(new Rectangle2D.Double(14.5, 15, 3, 3));
+                    }
+                    case "lock" -> {
+                        g.draw(new RoundRectangle2D.Double(5, 11, 14, 10, 3, 3));
+                        g.draw(new Arc2D.Double(8, 4, 8, 12, 0, 180, Arc2D.OPEN));
+                        g.draw(new Line2D.Double(8, 10, 8, 11));
+                        g.draw(new Line2D.Double(16, 10, 16, 11));
+                        g.fill(new Ellipse2D.Double(10.5, 14.5, 3, 3));
+                    }
                     case "stop" -> g.fill(new RoundRectangle2D.Double(6, 6, 12, 12, 3, 3));
                     default -> g.fill(new Ellipse2D.Double(8, 8, 8, 8));
                 }

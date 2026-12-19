@@ -2,6 +2,8 @@ name: Build KusaiClient
 
 on:
   push:
+    branches: ['**']
+    tags-ignore: ['packs']
   workflow_dispatch:
 
 jobs:
