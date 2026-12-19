@@ -43,6 +43,12 @@ button:disabled{opacity:.5;cursor:default}
 .pack button{min-height:38px;padding:0 16px;font-size:14px}
 #gate{max-width:420px;margin:12vh auto 0}
 .hidden{display:none}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.stats div{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#0b0b0b}
+.stats big{display:block;font:400 26px/1.3 "Press Start 2P",monospace;text-shadow:0 0 18px rgba(255,255,255,.35)}
+.stats span{color:var(--mute);font-size:14px}
+.ver{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 2px;font-size:14px}
+.ver b{font:400 11px/1.9 "Press Start 2P",monospace}.ver span{color:var(--mute)}
 bar{display:block;height:4px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:10px}
 bar i{display:block;height:100%;width:40%;background:#fff;animation:slide 1.1s ease-in-out infinite}
 @keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
@@ -60,7 +66,13 @@ bar i{display:block;height:100%;width:40%;background:#fff;animation:slide 1.1s e
   </section>
 
   <section id="app" class="hidden">
-    <header><img src="../logo.png" alt=""><div><h1>KUSAI PACKS</h1><p>Upload resource packs. Every player sees them in the launcher under <b>Kusai Packs</b>.</p></div></header>
+    <header><img src="../logo.png" alt=""><div><h1>KUSAI OWNER</h1><p>See how many people download KusaiClient, and upload packs. Players get them in the launcher under <b>Kusai Packs</b>.</p></div></header>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">PLAYERS</h2><button id="reStats" type="button">Refresh</button></div>
+      <div class="stats"><div><big id="total">…</big><span>downloads of KusaiClient (all versions)</span></div><div><big id="latest">…</big><span id="latestLbl">downloads of v1.0.7</span></div></div>
+      <div id="perVer"></div>
+    </div>
 
     <div class="card">
       <h2>GITHUB KEY</h2>
@@ -100,7 +112,28 @@ async function sha256(t) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 }
-function unlock() { $('gate').classList.add('hidden'); $('app').classList.remove('hidden'); $('tok').value = localStorage.getItem('kusaiOwnerToken') || ''; load(); }
+function unlock() { $('gate').classList.add('hidden'); $('app').classList.remove('hidden'); $('tok').value = localStorage.getItem('kusaiOwnerToken') || ''; load(); stats(); }
+
+/** Download counts GitHub keeps for every installer / .jar on the releases. */
+async function stats() {
+  try {
+    const r = await fetch('https://api.github.com/repos/' + REPO + '/releases?per_page=100', { cache: 'no-store' });
+    if (!r.ok) throw new Error('GitHub error ' + r.status);
+    const rel = (await r.json()).filter(x => !x.draft && /^v/.test(x.tag_name));
+    let total = 0; const box = $('perVer'); box.textContent = '';
+    for (const x of rel) {
+      const n = x.assets.filter(a => /\.(exe|jar|zip|msi|dmg)$/i.test(a.name)).reduce((t, a) => t + a.download_count, 0);
+      total += n;
+      if (x.tag_name === 'v1.0.7') $('latest').textContent = n.toLocaleString();
+      const row = document.createElement('div'); row.className = 'ver';
+      const b = document.createElement('b'); b.textContent = x.tag_name;
+      const sp = document.createElement('span'); sp.textContent = n.toLocaleString() + ' downloads';
+      row.append(b, sp); box.append(row);
+    }
+    $('total').textContent = total.toLocaleString();
+  } catch (e) { $('total').textContent = '?'; $('latest').textContent = '?'; }
+}
+$('reStats').onclick = stats;
 $('pwForm').onsubmit = async e => {
   e.preventDefault();
   if (await sha256($('pw').value) === PW_HASH) { sessionStorage.setItem('kusaiOwner', '1'); unlock(); }
