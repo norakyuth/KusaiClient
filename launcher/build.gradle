@@ -17,8 +17,17 @@ application { mainClass = 'dev.kusai.launcher.Main' }
 
 // Bundle the in-game client mod inside the launcher.
 evaluationDependsOn(':mod')
+// When this launcher was built, so it can tell when a newer build is on GitHub (even with the same version number).
+def kusaiBuildTime = new Date().format("yyyy-MM-dd'T'HH:mm:ss'Z'", TimeZone.getTimeZone('UTC'))
+tasks.register('writeBuildTime') {
+    def out = layout.buildDirectory.file('generated/kusai/kusai-build.txt')
+    inputs.property 'time', kusaiBuildTime
+    outputs.file out
+    doLast { out.get().asFile.parentFile.mkdirs(); out.get().asFile.text = kusaiBuildTime }
+}
 processResources {
     dependsOn ':mod:remapJar'
+    from(tasks.named('writeBuildTime'))
     from(project(':mod').tasks.named('remapJar').flatMap { it.archiveFile }) {
         into 'bundled'
         rename { 'kusai-mod.jar' }

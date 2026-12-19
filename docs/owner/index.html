@@ -83,6 +83,7 @@ td small{display:block;color:var(--mute);font-size:13px}
 .panel h2 svg{width:18px;height:18px}
 .panel > p{color:var(--mute);margin:0 0 16px;font-size:14px}
 .panel a{color:#fff}
+textarea{width:100%;border:1px solid var(--line2);background:#0b0b0b;color:#fff;border-radius:12px;padding:12px 14px;font:15px/1.5 Inter,sans-serif;resize:vertical}
 .drop{border:2px dashed var(--line2);border-radius:14px;padding:26px;text-align:center;color:var(--mute);cursor:pointer;margin-bottom:14px;background:#0b0b0b}
 .drop.on{border-color:#fff;color:#fff}
 .drop b{color:#fff}
@@ -118,6 +119,7 @@ label{display:block;color:var(--mute);font-size:13px;font-weight:600;margin-bott
     <div class="brand"><img src="../logo.png" alt=""><b>KUSAI</b></div>
     <button class="nav on" data-page="overview" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Players</button>
     <button class="nav" data-page="packs" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M13 5 7 13h4l-1 6 7-9h-4l1-5z" fill="currentColor"/></svg>Kusai Packs</button>
+    <button class="nav" data-page="news" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10h5l10-6v16L8 14H3z"/><path d="m8 14 2 6"/></svg>Announcements</button>
     <button class="nav" data-page="settings" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</button>
     <div class="grow"></div>
     <div class="note" id="keyNote"><span class="dot off"></span>No GitHub key yet</div>
@@ -187,6 +189,29 @@ label{display:block;color:var(--mute);font-size:13px;font-weight:600;margin-bott
       </div>
     </section>
 
+    <!-- ANNOUNCEMENTS -->
+    <section id="news" class="page hidden">
+      <div class="top"><div><h1>Announcements</h1><p>A message that pops up for every player the next time they open the launcher.</p></div></div>
+      <div class="cards">
+        <div class="stat hi"><span>Showing now</span><b id="nNow" style="font-size:14px;line-height:2.6">…</b><small id="nNowDate"> </small></div>
+        <div class="stat"><span>Update popup for</span><b id="nLatest">…</b><small>players on an older build see "Download update"</small></div>
+      </div>
+      <div class="panel" style="margin-bottom:22px">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10h5l10-6v16L8 14H3z"/></svg>Post an announcement</h2>
+        <p>Each player sees a new announcement once. When you post a new one, it replaces the old one.</p>
+        <label for="nTitle">Title</label>
+        <div class="field" style="margin-bottom:12px"><input id="nTitle" type="text" maxlength="60" placeholder="New update!"></div>
+        <label for="nMsg">Message</label>
+        <textarea id="nMsg" rows="5" maxlength="800" placeholder="What's new: Resource Packs page, Kusai Packs page…"></textarea>
+        <div class="btns" style="margin-top:14px"><button id="nPost" class="btn main" type="button">Post to players</button><button id="nClear" class="btn" type="button">Remove announcement</button></div>
+        <div id="nMsgOut" class="msg" role="status"></div>
+      </div>
+      <div class="panel">
+        <h2>How the update popup works</h2>
+        <p style="margin:0">Players don't need an announcement to hear about updates. When a newer KusaiClient download is on GitHub than the one they have, the launcher shows <b>New update available</b> with a <b>Download update</b> button that opens the download site. This works for launchers installed from now on.</p>
+      </div>
+    </section>
+
     <!-- SETTINGS -->
     <section id="settings" class="page hidden">
       <div class="top"><div><h1>Settings</h1><p>Your GitHub key lets this page upload and delete packs.</p></div></div>
@@ -205,7 +230,7 @@ label{display:block;color:var(--mute);font-size:13px;font-weight:600;margin-bott
 const REPO = 'norakyuth/KusaiClient';
 const CURRENT = 'v1.0.7';
 const HIDE = ['v1.0.8'];                         // versions not shown on the download site
-const API = 'https://api.github.com/repos/' + REPO + '/contents/packs/';
+const API = 'https://api.github.com/repos/' + REPO + '/contents/';
 const PW_HASH = '5a229ce8dfabfa2fef9541946668c7943422e8a0b9c8502e312067a58b2b8f96';
 const MAX = 95 * 1024 * 1024;
 const $ = id => document.getElementById(id);
@@ -219,7 +244,7 @@ async function sha256(t) {
 function unlock() {
   $('gate').classList.add('hidden'); $('app').classList.remove('hidden');
   $('tok').value = localStorage.getItem('kusaiOwnerToken') || '';
-  keyNote(); stats(); load();
+  keyNote(); stats(); load(); loadNews();
   timer = setInterval(stats, 60000);
 }
 $('pwForm').onsubmit = async e => {
@@ -319,7 +344,7 @@ const b64text = s => { const b = new TextEncoder().encode(s); let o = ''; for (c
 const textb64 = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, '')), c => c.charCodeAt(0)));
 
 async function readIndex() {
-  const f = await gh('packs.json');
+  const f = await gh('packs/packs.json');
   if (!f) return { sha: null, data: { packs: [] } };
   let data; try { data = JSON.parse(textb64(f.content)); } catch (_) { data = { packs: [] }; }
   if (!Array.isArray(data.packs)) data.packs = [];
@@ -330,7 +355,7 @@ async function writeIndex(change, message) {
     const { sha, data } = await readIndex();
     change(data);
     try {
-      await gh('packs.json', { method: 'PUT', body: JSON.stringify({ message, content: b64text(JSON.stringify(data, null, 2) + '\n'), ...(sha ? { sha } : {}) }) });
+      await gh('packs/packs.json', { method: 'PUT', body: JSON.stringify({ message, content: b64text(JSON.stringify(data, null, 2) + '\n'), ...(sha ? { sha } : {}) }) });
       return;
     } catch (e) { if (i === 2 || !/409|does not match/.test(e.message)) throw e; }
   }
@@ -391,13 +416,49 @@ async function remove(p, btn) {
   if (!confirm('Remove "' + (p.title || p.file) + '" for every player?')) return;
   btn.disabled = true; say('listMsg', 'Deleting…');
   try {
-    const f = await gh(encodeURIComponent(p.file));
-    if (f) await gh(encodeURIComponent(p.file), { method: 'DELETE', body: JSON.stringify({ message: 'Remove pack ' + p.file, sha: f.sha }) });
+    const f = await gh('packs/' + encodeURIComponent(p.file));
+    if (f) await gh('packs/' + encodeURIComponent(p.file), { method: 'DELETE', body: JSON.stringify({ message: 'Remove pack ' + p.file, sha: f.sha }) });
     await writeIndex(d => { d.packs = d.packs.filter(x => x.file !== p.file); }, 'Remove pack ' + p.file);
     say('listMsg', '✔ Removed ' + (p.title || p.file));
     load();
   } catch (e) { btn.disabled = false; say('listMsg', e.message, true); }
 }
+
+/* ---------- announcements ---------- */
+async function loadNews() {
+  let a = null;
+  try {
+    if (token()) { const f = await gh('news/announce.json'); if (f) a = JSON.parse(textb64(f.content)); }
+    else { const r = await fetch('https://raw.githubusercontent.com/' + REPO + '/main/news/announce.json?t=' + Date.now()); if (r.ok) a = await r.json(); }
+  } catch (e) { say('nMsgOut', e.message, true); }
+  $('nNow').textContent = a && a.message ? (a.title || 'Announcement') : 'Nothing';
+  $('nNowDate').textContent = a && a.message && a.date ? 'posted ' + a.date : ' ';
+  $('nLatest').textContent = (a && a.latest) || CURRENT;
+}
+async function writeNews(obj, msg) {
+  const old = await gh('news/announce.json');
+  await gh('news/announce.json', { method: 'PUT', body: JSON.stringify({ message: msg, content: b64text(JSON.stringify(obj, null, 2) + '\n'), ...(old ? { sha: old.sha } : {}) }) });
+}
+$('nPost').onclick = async () => {
+  const title = $('nTitle').value.trim(), message = $('nMsg').value.trim();
+  if (!message) { say('nMsgOut', 'Write a message first.', true); return; }
+  $('nPost').disabled = true; say('nMsgOut', 'Posting…');
+  try {
+    await writeNews({ id: Date.now().toString(36), title: title || 'KusaiClient', message, date: new Date().toISOString().slice(0, 10), latest: CURRENT }, 'Announcement: ' + (title || 'KusaiClient'));
+    say('nMsgOut', '✔ Posted. Players see it the next time they open the launcher (within a few minutes).');
+    $('nTitle').value = ''; $('nMsg').value = '';
+    loadNews();
+  } catch (e) { say('nMsgOut', e.message, true); }
+  $('nPost').disabled = false;
+};
+$('nClear').onclick = async () => {
+  if (!confirm('Remove the announcement for every player?')) return;
+  say('nMsgOut', 'Removing…');
+  try {
+    await writeNews({ id: '', title: '', message: '', date: '', latest: CURRENT }, 'Remove announcement');
+    say('nMsgOut', '✔ Removed.'); loadNews();
+  } catch (e) { say('nMsgOut', e.message, true); }
+};
 
 /* ---------- upload ---------- */
 function pick(f) {
@@ -444,8 +505,8 @@ $('upload').onclick = async () => {
     const file = chosen.name.replace(/[^A-Za-z0-9._-]/g, '_');
     const title = $('title').value.trim() || file.replace(/\.zip$/i, '');
     say('upMsg', 'Uploading ' + file + ' (' + mb(chosen.size) + ')…');
-    const old = await gh(encodeURIComponent(file));
-    await gh(encodeURIComponent(file), { method: 'PUT', body: JSON.stringify({ message: 'Add pack ' + file, content: toB64(buf), ...(old ? { sha: old.sha } : {}) }) });
+    const old = await gh('packs/' + encodeURIComponent(file));
+    await gh('packs/' + encodeURIComponent(file), { method: 'PUT', body: JSON.stringify({ message: 'Add pack ' + file, content: toB64(buf), ...(old ? { sha: old.sha } : {}) }) });
     await writeIndex(d => {
       d.packs = d.packs.filter(x => x.file !== file);
       d.packs.unshift({ file, title, size: chosen.size, added: new Date().toISOString().slice(0, 10) });

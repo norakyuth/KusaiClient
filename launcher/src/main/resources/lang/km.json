@@ -170,5 +170,13 @@
  "Kusai Packs": "កញ្ចប់ Kusai",
  "Resource packs made for KusaiClient. Pick one and press Install.": "កញ្ចប់រូបភាពដែលបានធ្វើសម្រាប់ KusaiClient។ ជ្រើសរើសមួយ ហើយចុច ដំឡើង។",
  "Add your own resource packs from your computer. Drag .zip files here or press Add my pack.": "បន្ថែមកញ្ចប់រូបភាពផ្ទាល់ខ្លួនពីកុំព្យូទ័ររបស់អ្នក។ អូសឯកសារ .zip មកទីនេះ ឬចុច បន្ថែមកញ្ចប់។",
- "Your own .zip packs. Packs you add are turned on for the next time you play.": "កញ្ចប់ .zip ផ្ទាល់ខ្លួន។ កញ្ចប់ដែលអ្នកបន្ថែមនឹងបើកនៅពេលអ្នកលេងលើកក្រោយ។"
+ "Your own .zip packs. Packs you add are turned on for the next time you play.": "កញ្ចប់ .zip ផ្ទាល់ខ្លួន។ កញ្ចប់ដែលអ្នកបន្ថែមនឹងបើកនៅពេលអ្នកលេងលើកក្រោយ។",
+ "KusaiClient news": "ព័ត៌មាន KusaiClient",
+ "New update available!": "មានកំណែថ្មីហើយ!",
+ "A newer build of KusaiClient": "កំណែថ្មីជាងនេះរបស់ KusaiClient",
+ "is ready to download.": "អាចទាញយកបានហើយ។",
+ "is out. You have": "បានចេញហើយ។ អ្នកមាន",
+ "Later": "ពេលក្រោយ",
+ "Download update": "ទាញយកកំណែថ្មី",
+ "OK": "យល់ព្រម"
 }

@@ -61,6 +61,6 @@ public class Main {
         UIManager.put("ScrollBar.thumb", new java.awt.Color(0x3A3A3A));
         UIManager.put("ScrollBar.track", java.awt.Color.BLACK);
         Runtime.getRuntime().addShutdownHook(new Thread(ServerManager::stopAll));
-        SwingUtilities.invokeLater(() -> new MainFrame().setVisible(true));
+        SwingUtilities.invokeLater(() -> { MainFrame f = new MainFrame(); f.setVisible(true); dev.kusai.launcher.ui.NewsDialog.checkLater(f); });
     }
 }

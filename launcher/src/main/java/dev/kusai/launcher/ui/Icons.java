@@ -77,6 +77,11 @@ public final class Icons {
                         g.draw(new RoundRectangle2D.Double(3, 3, 18, 18, 4, 4));
                         g.fill(poly(13, 5, 7, 13, 11, 13, 10, 19, 17, 10, 13, 10, 14, 5));
                     }
+                    case "news" -> {
+                        g.draw(poly(3, 10, 8, 10, 18, 4, 18, 20, 8, 14, 3, 14));
+                        g.draw(new Line2D.Double(8, 14, 10, 20));
+                        g.draw(new Arc2D.Double(17, 8, 5, 8, -70, 140, Arc2D.OPEN));
+                    }
                     case "lock" -> {
                         g.draw(new RoundRectangle2D.Double(5, 11, 14, 10, 3, 3));
                         g.draw(new Arc2D.Double(8, 4, 8, 12, 0, 180, Arc2D.OPEN));

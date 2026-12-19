@@ -2,7 +2,7 @@ name: Build KusaiClient
 
 on:
   push:
-    paths-ignore: ['packs/**']
+    paths-ignore: ['packs/**', 'news/**']
   workflow_dispatch:
 
 jobs:

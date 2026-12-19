@@ -25,6 +25,7 @@ public class Settings {
     public String backgroundMode = "aura";    // aura | image | image_aura
     public String backgroundImage = "";       // picture or animated GIF for the launcher background
     public boolean backgroundMono = true;     // show your own picture/video in black and white, like the rest of KusaiClient
+    public String lastAnnouncement = "";      // id of the last owner announcement already shown
     public int backgroundDim = 45;            // how much to darken the picture, 0-90 %    // built-in id, "custom:<path>", or "none"
 
     public List<Account> accounts = new ArrayList<>();
