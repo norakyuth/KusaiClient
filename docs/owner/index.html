@@ -7,160 +7,316 @@
 <title>KusaiClient Owner</title>
 <link rel="icon" href="../logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--ink:#fff;--mute:#9a9a9a;--line:rgba(255,255,255,.14)}
+:root{color-scheme:dark;--bg:#050505;--side:#0a0a0a;--card:#0f0f0f;--card2:#141414;--ink:#f2f2f2;--mute:#8f8f8f;--line:rgba(255,255,255,.10);--line2:rgba(255,255,255,.18)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(ellipse 70% 55% at 50% 20%,#262626 0%,#0b0b0b 55%,#000 100%) fixed,#000;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;min-height:100vh}
-main{max-width:720px;margin:0 auto;padding:48px 20px 64px}
-header{display:flex;align-items:center;gap:16px;margin-bottom:28px}
-header img{width:56px;height:56px;image-rendering:pixelated;filter:drop-shadow(0 0 18px rgba(255,255,255,.35))}
-h1{font:400 22px/1.3 "Press Start 2P",monospace;margin:0;letter-spacing:1px;text-shadow:3px 3px 0 #3a3a3a}
-header p{margin:4px 0 0;color:var(--mute);font-size:14px}
-h2{font:400 13px "Press Start 2P",monospace;letter-spacing:1px;margin:0 0 14px}
-.card{border:1px solid var(--line);border-radius:16px;background:rgba(10,10,10,.78);padding:20px;margin-bottom:18px}
-label{display:block;color:var(--mute);font-size:14px;margin:0 0 6px}
-input[type=password],input[type=text]{width:100%;font:15px Inter,sans-serif;color:#fff;background:#0e0e0e;border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:12px 14px;min-height:46px}
-input:focus-visible,button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.row input{flex:1 1 260px}
-button{font:700 15px Inter,sans-serif;border-radius:999px;padding:0 22px;min-height:46px;cursor:pointer;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff}
-button:hover{background:rgba(255,255,255,.1)}
-button.main{background:#fff;color:#000;border-color:#fff}
-button.main:hover{background:#e0e0e0}
-button:disabled{opacity:.5;cursor:default}
-.hint{color:var(--mute);font-size:14px;margin:10px 0 0}
-.hint a{color:#fff}
-.msg{min-height:24px;margin-top:12px;font-weight:600}
-.msg.bad{color:#ff7a7a}
-.drop{border:2px dashed rgba(255,255,255,.25);border-radius:14px;padding:26px;text-align:center;color:var(--mute);cursor:pointer;margin-bottom:12px}
-.drop.on{border-color:#fff;color:#fff;background:rgba(255,255,255,.05)}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+button,input{font:inherit}
+button{cursor:pointer;color:inherit}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.hidden{display:none!important}
+.pix{font-family:"Press Start 2P",monospace;font-weight:400}
+
+/* login */
+#gate{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse 60% 50% at 50% 35%,#242424 0%,#090909 60%,#000 100%)}
+.login{width:min(400px,100%);background:var(--card);border:1px solid var(--line2);border-radius:18px;padding:28px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:40px;height:40px;border-radius:10px;image-rendering:pixelated;box-shadow:0 0 22px rgba(255,255,255,.25)}
+.brand b{font:400 15px "Press Start 2P",monospace;letter-spacing:1px}
+.login h1{font-size:22px;margin:22px 0 4px}
+.login p{color:var(--mute);margin:0 0 18px;font-size:14px}
+
+/* layout */
+#app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+aside{background:var(--side);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+aside .brand{padding:0 8px 18px}
+.nav{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;border-radius:12px;padding:12px 14px;color:var(--mute);font-weight:600}
+.nav svg{width:18px;height:18px;flex:none}
+.nav:hover{background:rgba(255,255,255,.05);color:var(--ink)}
+.nav.on{background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.05));color:#fff;box-shadow:inset 0 0 0 1px var(--line2)}
+aside .grow{flex:1}
+.note{border:1px solid var(--line2);background:rgba(255,255,255,.04);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--mute)}
+.note b{color:#fff}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff;margin-right:6px;vertical-align:1px}
+.dot.off{background:#555;box-shadow:none}
+aside a,.link{color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:8px 14px;font-weight:600;font-size:14px;background:none;border:0;text-align:left}
+main{padding:30px 34px 48px;max-width:1400px;width:100%}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.top h1{font-size:28px;margin:0}
+.top p{margin:4px 0 0;color:var(--mute)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);background:var(--card2);border-radius:12px;padding:0 18px;min-height:44px;font-weight:700}
+.btn:hover{background:#1d1d1d}
+.btn svg{width:16px;height:16px}
+.btn.main{background:#fff;color:#000;border-color:#fff}
+.btn.main:hover{background:#ddd}
+.btn:disabled{opacity:.5;cursor:default}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:22px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.stat.hi{background:linear-gradient(135deg,#2a2a2a,#111 70%);border-color:var(--line2)}
+.stat span{color:var(--mute);font-size:13px;font-weight:600}
+.stat b{display:block;font:400 26px/1.5 "Press Start 2P",monospace;margin-top:8px;text-shadow:0 0 18px rgba(255,255,255,.25)}
+.stat small{color:var(--mute);font-size:12px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.search{flex:0 1 340px;display:flex;align-items:center;gap:8px;border:1px solid var(--line2);background:var(--card);border-radius:12px;padding:0 14px;min-height:44px}
+.search input{border:0;background:transparent;color:#fff;width:100%;outline:0}
+.chip{border:1px solid var(--line2);background:var(--card);border-radius:999px;padding:0 16px;min-height:40px;font-weight:600;color:var(--mute)}
+.chip.on{background:#fff;color:#000;border-color:#fff}
+.table{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:auto;margin-bottom:22px}
+table{width:100%;border-collapse:collapse;min-width:640px}
+th{text-align:left;color:var(--mute);font-size:13px;font-weight:600;padding:14px 18px;border-bottom:1px solid var(--line)}
+td{padding:14px 18px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td .mono{font:400 11px/1.8 "Press Start 2P",monospace}
+td small{display:block;color:var(--mute);font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:10px;padding:5px 12px;font-size:13px;font-weight:700;background:rgba(255,255,255,.1);border:1px solid var(--line2)}
+.pill.live{background:#fff;color:#000;border-color:#fff}
+.pill.old{color:var(--mute)}
+.icon{width:36px;height:36px;border-radius:10px;border:1px solid var(--line2);background:var(--card2);display:inline-grid;place-items:center}
+.icon:hover{background:#2a1010;border-color:#ff6b6b}
+.icon svg{width:16px;height:16px}
+.empty{color:var(--mute);text-align:center;padding:34px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.panel h2{font-size:17px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.panel h2 svg{width:18px;height:18px}
+.panel > p{color:var(--mute);margin:0 0 16px;font-size:14px}
+.panel a{color:#fff}
+.drop{border:2px dashed var(--line2);border-radius:14px;padding:26px;text-align:center;color:var(--mute);cursor:pointer;margin-bottom:14px;background:#0b0b0b}
+.drop.on{border-color:#fff;color:#fff}
 .drop b{color:#fff}
-.pack{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;background:#0b0b0b}
-.pack div{flex:1}
-.pack b{display:block}
-.pack span{color:var(--mute);font-size:14px}
-.pack button{min-height:38px;padding:0 16px;font-size:14px}
-#gate{max-width:420px;margin:12vh auto 0}
-.hidden{display:none}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
-.stats div{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#0b0b0b}
-.stats big{display:block;font:400 26px/1.3 "Press Start 2P",monospace;text-shadow:0 0 18px rgba(255,255,255,.35)}
-.stats span{color:var(--mute);font-size:14px}
-.ver{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 2px;font-size:14px}
-.ver b{font:400 11px/1.9 "Press Start 2P",monospace}.ver span{color:var(--mute)}
-bar{display:block;height:4px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:10px}
-bar i{display:block;height:100%;width:40%;background:#fff;animation:slide 1.1s ease-in-out infinite}
+.field{display:flex;gap:10px;flex-wrap:wrap}
+.field input{flex:1 1 280px;min-height:46px;border:1px solid var(--line2);background:#0b0b0b;color:#fff;border-radius:12px;padding:0 14px}
+label{display:block;color:var(--mute);font-size:13px;font-weight:600;margin-bottom:6px}
+.msg{min-height:22px;margin-top:12px;font-weight:600;font-size:14px}
+.msg.bad{color:#ff7a7a}
+.prog{height:4px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:12px}
+.prog i{display:block;height:100%;width:40%;background:#fff;animation:slide 1.1s ease-in-out infinite}
 @keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@media(max-width:1000px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){#app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}aside .brand{padding:0 8px 0 0}aside .grow,.note{display:none}main{padding:22px 16px}}
 </style>
 </head>
 <body>
-<main>
-  <section id="gate" class="card">
-    <header><img src="../logo.png" alt=""><div><h1>OWNER</h1><p>KusaiClient owner page</p></div></header>
-    <form id="pwForm">
-      <label for="pw">Password</label>
-      <div class="row"><input id="pw" type="password" autocomplete="current-password" required><button class="main" type="submit">Open</button></div>
-      <div id="pwMsg" class="msg bad" role="alert"></div>
-    </form>
-  </section>
 
-  <section id="app" class="hidden">
-    <header><img src="../logo.png" alt=""><div><h1>KUSAI OWNER</h1><p>See how many people download KusaiClient, and upload packs. Players get them in the launcher under <b>Kusai Packs</b>.</p></div></header>
+<!-- login -->
+<section id="gate">
+  <form class="login" id="pwForm">
+    <div class="brand"><img src="../logo.png" alt=""><b>KUSAI</b></div>
+    <h1>Owner login</h1>
+    <p>KusaiClient owner page</p>
+    <label for="pw">Password</label>
+    <div class="field"><input id="pw" type="password" autocomplete="current-password" required><button class="btn main" type="submit">Log in</button></div>
+    <div id="pwMsg" class="msg bad" role="alert"></div>
+  </form>
+</section>
 
-    <div class="card">
-      <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">PLAYERS</h2><button id="reStats" type="button">Refresh</button></div>
-      <div class="stats"><div><big id="total">…</big><span>downloads of KusaiClient (all versions)</span></div><div><big id="latest">…</big><span id="latestLbl">downloads of v1.0.7</span></div></div>
-      <div id="perVer"></div>
-    </div>
+<!-- dashboard -->
+<div id="app" class="hidden">
+  <aside>
+    <div class="brand"><img src="../logo.png" alt=""><b>KUSAI</b></div>
+    <button class="nav on" data-page="overview" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Players</button>
+    <button class="nav" data-page="packs" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M13 5 7 13h4l-1 6 7-9h-4l1-5z" fill="currentColor"/></svg>Kusai Packs</button>
+    <button class="nav" data-page="settings" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</button>
+    <div class="grow"></div>
+    <div class="note" id="keyNote"><span class="dot off"></span>No GitHub key yet</div>
+    <a href="../" target="_blank" rel="noopener">View download site</a>
+    <button class="link" id="logout" type="button">Log out</button>
+  </aside>
 
-    <div class="card">
-      <h2>GITHUB KEY</h2>
-      <label for="tok">Your GitHub token (needed once on this browser)</label>
-      <div class="row"><input id="tok" type="password" placeholder="github_pat_…" autocomplete="off"><button id="saveTok" type="button">Save and check</button></div>
-      <p class="hint">Make one at <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Fine-grained token</a>: Repository access → only <b>norakyuth/KusaiClient</b>, Permissions → <b>Contents: Read and write</b>. It is kept only in this browser.</p>
-      <div id="tokMsg" class="msg" role="status"></div>
-    </div>
+  <main>
+    <!-- PLAYERS -->
+    <section id="overview" class="page">
+      <div class="top">
+        <div><h1>Players</h1><p>How many people downloaded KusaiClient. Updates by itself every minute.</p></div>
+        <div class="btns">
+          <button class="btn" id="reStats" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Refresh</button>
+          <button class="btn" id="csv" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Export CSV</button>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="stat hi"><span>All downloads</span><b id="sTotal">…</b><small>every version, Windows + Mac/Linux</small></div>
+        <div class="stat"><span>Current version</span><b id="sCur">…</b><small id="sCurLbl">downloads</small></div>
+        <div class="stat"><span>Windows installer</span><b id="sExe">…</b><small>KusaiClient-Setup.exe</small></div>
+        <div class="stat"><span>Mac / Linux (.jar)</span><b id="sJar">…</b><small>KusaiClient.jar</small></div>
+      </div>
+      <div class="bar">
+        <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8f8f8f" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="vq" placeholder="Search version…" aria-label="Search version"></div>
+        <button class="chip on" data-vf="all" type="button" id="cAll">All</button>
+        <button class="chip" data-vf="live" type="button" id="cLive">Current</button>
+        <button class="chip" data-vf="old" type="button" id="cOld">Older</button>
+      </div>
+      <div class="table"><table>
+        <thead><tr><th>Version</th><th>Released</th><th>Windows</th><th>Mac / Linux</th><th>Total</th><th>Status</th></tr></thead>
+        <tbody id="vRows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+      </table></div>
+      <div id="statMsg" class="msg bad"></div>
+    </section>
 
-    <div class="card">
-      <h2>UPLOAD A PACK</h2>
-      <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose a resource pack zip"><b>Choose a .zip</b> or drop it here<br><span id="picked">No file chosen</span></div>
-      <input id="file" type="file" accept=".zip,application/zip" class="hidden">
-      <label for="title">Name players will see</label>
-      <div class="row"><input id="title" type="text" maxlength="60" placeholder="My Pack"><button id="upload" class="main" type="button">Upload</button></div>
-      <div id="upBar" class="hidden"><bar><i></i></bar></div>
-      <div id="upMsg" class="msg" role="status"></div>
-    </div>
+    <!-- PACKS -->
+    <section id="packs" class="page hidden">
+      <div class="top">
+        <div><h1>Kusai Packs</h1><p>Packs you upload show in the launcher on the <b>Kusai Packs</b> page for every player.</p></div>
+        <div class="btns"><button class="btn" id="reload" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Refresh</button></div>
+      </div>
+      <div class="cards">
+        <div class="stat hi"><span>Packs published</span><b id="pCount">…</b><small>players can install these</small></div>
+        <div class="stat"><span>Total size</span><b id="pSize">…</b><small>of all packs</small></div>
+        <div class="stat"><span>Newest pack</span><b id="pNew" style="font-size:14px;line-height:2.6">…</b><small id="pNewDate"> </small></div>
+        <div class="stat"><span>Largest allowed</span><b>95 MB</b><small>per pack (.zip)</small></div>
+      </div>
+      <div class="bar">
+        <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8f8f8f" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="pq" placeholder="Search pack name or file…" aria-label="Search packs"></div>
+      </div>
+      <div class="table"><table>
+        <thead><tr><th>Pack</th><th>File</th><th>Size</th><th>Added</th><th>Status</th><th></th></tr></thead>
+        <tbody id="pRows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+      </table></div>
+      <div id="listMsg" class="msg"></div>
 
-    <div class="card">
-      <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">PUBLISHED PACKS</h2><button id="reload" type="button">Refresh</button></div>
-      <div id="list"><p class="hint">Loading…</p></div>
-      <div id="listMsg" class="msg" role="status"></div>
-    </div>
-    <p class="hint"><button id="lock" type="button">Lock</button></p>
-  </section>
-</main>
+      <div class="panel">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V7M7 12l5-5 5 5M4 4h16"/></svg>Upload a pack</h2>
+        <p>Choose a Minecraft resource pack (.zip). Players see it in the launcher a few minutes after you upload.</p>
+        <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose a resource pack zip"><b>Choose a .zip</b> or drop it here<br><span id="picked">No file chosen</span></div>
+        <input id="file" type="file" accept=".zip,application/zip" class="hidden">
+        <label for="title">Name players will see</label>
+        <div class="field"><input id="title" type="text" maxlength="60" placeholder="My Pack"><button id="upload" class="btn main" type="button">Upload pack</button></div>
+        <div id="upBar" class="prog hidden"><i></i></div>
+        <div id="upMsg" class="msg" role="status"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="settings" class="page hidden">
+      <div class="top"><div><h1>Settings</h1><p>Your GitHub key lets this page upload and delete packs.</p></div></div>
+      <div class="panel">
+        <h2>GitHub key</h2>
+        <p>Make one at <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Fine-grained token</a>: Repository access → only <b>norakyuth/KusaiClient</b>, Permissions → <b>Contents: Read and write</b>. It is kept only in this browser.</p>
+        <label for="tok">GitHub token</label>
+        <div class="field"><input id="tok" type="password" placeholder="github_pat_…" autocomplete="off"><button id="saveTok" class="btn main" type="button">Save and check</button><button id="clearTok" class="btn" type="button">Remove</button></div>
+        <div id="tokMsg" class="msg" role="status"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
 <script>
 const REPO = 'norakyuth/KusaiClient';
+const CURRENT = 'v1.0.7';
+const HIDE = ['v1.0.8'];                         // versions not shown on the download site
 const API = 'https://api.github.com/repos/' + REPO + '/contents/packs/';
 const PW_HASH = '5a229ce8dfabfa2fef9541946668c7943422e8a0b9c8502e312067a58b2b8f96';
 const MAX = 95 * 1024 * 1024;
 const $ = id => document.getElementById(id);
-let chosen = null;
+let chosen = null, versions = [], vFilter = 'all', packList = [], timer = null;
 
+/* ---------- login ---------- */
 async function sha256(t) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 }
-function unlock() { $('gate').classList.add('hidden'); $('app').classList.remove('hidden'); $('tok').value = localStorage.getItem('kusaiOwnerToken') || ''; load(); stats(); }
-
-/** Download counts GitHub keeps for every installer / .jar on the releases. */
-async function stats() {
-  try {
-    const r = await fetch('https://api.github.com/repos/' + REPO + '/releases?per_page=100', { cache: 'no-store' });
-    if (!r.ok) throw new Error('GitHub error ' + r.status);
-    const rel = (await r.json()).filter(x => !x.draft && /^v/.test(x.tag_name));
-    let total = 0; const box = $('perVer'); box.textContent = '';
-    for (const x of rel) {
-      const n = x.assets.filter(a => /\.(exe|jar|zip|msi|dmg)$/i.test(a.name)).reduce((t, a) => t + a.download_count, 0);
-      total += n;
-      if (x.tag_name === 'v1.0.7') $('latest').textContent = n.toLocaleString();
-      const row = document.createElement('div'); row.className = 'ver';
-      const b = document.createElement('b'); b.textContent = x.tag_name;
-      const sp = document.createElement('span'); sp.textContent = n.toLocaleString() + ' downloads';
-      row.append(b, sp); box.append(row);
-    }
-    $('total').textContent = total.toLocaleString();
-  } catch (e) { $('total').textContent = '?'; $('latest').textContent = '?'; }
+function unlock() {
+  $('gate').classList.add('hidden'); $('app').classList.remove('hidden');
+  $('tok').value = localStorage.getItem('kusaiOwnerToken') || '';
+  keyNote(); stats(); load();
+  timer = setInterval(stats, 60000);
 }
-$('reStats').onclick = stats;
 $('pwForm').onsubmit = async e => {
   e.preventDefault();
   if (await sha256($('pw').value) === PW_HASH) { sessionStorage.setItem('kusaiOwner', '1'); unlock(); }
   else { $('pwMsg').textContent = 'Wrong password.'; $('pw').value = ''; $('pw').focus(); }
 };
-$('lock').onclick = () => { sessionStorage.removeItem('kusaiOwner'); location.reload(); };
+$('logout').onclick = () => { sessionStorage.removeItem('kusaiOwner'); location.reload(); };
 if (sessionStorage.getItem('kusaiOwner') === '1') unlock(); else $('pw').focus();
 
-function token() { return $('tok').value.trim(); }
+/* ---------- navigation ---------- */
+document.querySelectorAll('.nav').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.nav').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('hidden', p.id !== b.dataset.page));
+});
+
+/* ---------- helpers ---------- */
+const token = () => $('tok').value.trim();
 function say(id, text, bad) { const m = $(id); m.textContent = text; m.classList.toggle('bad', !!bad); }
 function mb(n) { return n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
+const num = n => n.toLocaleString();
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function keyNote() {
+  const has = !!localStorage.getItem('kusaiOwnerToken');
+  $('keyNote').innerHTML = '';
+  $('keyNote').append(el('span', 'dot' + (has ? '' : ' off')), document.createTextNode(has ? 'GitHub key saved' : 'No GitHub key yet'));
+}
 
+/* ---------- players (download counts) ---------- */
+async function stats() {
+  try {
+    const r = await fetch('https://api.github.com/repos/' + REPO + '/releases?per_page=100', { cache: 'no-store' });
+    if (!r.ok) throw new Error('Could not load download counts (GitHub ' + r.status + ').');
+    const rel = (await r.json()).filter(x => !x.draft && /^v/.test(x.tag_name) && !HIDE.includes(x.tag_name));
+    versions = rel.map(x => {
+      const count = re => x.assets.filter(a => re.test(a.name)).reduce((t, a) => t + a.download_count, 0);
+      const exe = count(/\.(exe|msi|zip)$/i), jar = count(/\.jar$/i);
+      return { tag: x.tag_name, date: x.published_at || x.created_at, exe, jar, total: exe + jar };
+    });
+    const sum = k => versions.reduce((t, v) => t + v[k], 0);
+    $('sTotal').textContent = num(sum('total'));
+    $('sExe').textContent = num(sum('exe'));
+    $('sJar').textContent = num(sum('jar'));
+    const cur = versions.find(v => v.tag === CURRENT);
+    $('sCur').textContent = cur ? num(cur.total) : '0';
+    $('sCurLbl').textContent = 'downloads of ' + CURRENT;
+    $('cAll').textContent = 'All (' + versions.length + ')';
+    $('cLive').textContent = 'Current (' + versions.filter(v => v.tag === CURRENT).length + ')';
+    $('cOld').textContent = 'Older (' + versions.filter(v => v.tag !== CURRENT).length + ')';
+    say('statMsg', '');
+    drawVersions();
+  } catch (e) { say('statMsg', e.message, true); }
+}
+function drawVersions() {
+  const q = $('vq').value.trim().toLowerCase(), body = $('vRows');
+  const rows = versions.filter(v => (vFilter === 'all' || (vFilter === 'live') === (v.tag === CURRENT)) && v.tag.toLowerCase().includes(q));
+  body.textContent = '';
+  if (!rows.length) { const tr = el('tr'); const td = el('td', 'empty', 'Nothing here.'); td.colSpan = 6; tr.append(td); body.append(tr); return; }
+  for (const v of rows) {
+    const tr = el('tr'), d = new Date(v.date);
+    const t1 = el('td'); t1.append(el('span', 'mono', v.tag));
+    const t2 = el('td', null, d.toLocaleDateString()); t2.append(el('small', null, d.toLocaleTimeString()));
+    const t6 = el('td'); t6.append(el('span', 'pill ' + (v.tag === CURRENT ? 'live' : 'old'), v.tag === CURRENT ? '● Current' : 'Older'));
+    const tt = el('td'); tt.append(el('b', null, num(v.total)));
+    tr.append(t1, t2, el('td', null, num(v.exe)), el('td', null, num(v.jar)), tt, t6);
+    body.append(tr);
+  }
+}
+$('vq').oninput = drawVersions;
+document.querySelectorAll('[data-vf]').forEach(c => c.onclick = () => {
+  vFilter = c.dataset.vf;
+  document.querySelectorAll('[data-vf]').forEach(x => x.classList.toggle('on', x === c));
+  drawVersions();
+});
+$('reStats').onclick = stats;
+$('csv').onclick = () => {
+  const lines = ['version,released,windows,mac_linux,total', ...versions.map(v => [v.tag, v.date.slice(0, 10), v.exe, v.jar, v.total].join(','))];
+  const a = el('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }));
+  a.download = 'kusaiclient-downloads-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+};
+
+/* ---------- GitHub (packs) ---------- */
 async function gh(path, opts = {}) {
   const t = token();
-  if (!t) throw new Error('Paste your GitHub token first.');
+  if (!t) throw new Error('Add your GitHub key in Settings first.');
   const r = await fetch(API + path, { ...opts, cache: 'no-store', headers: { 'Authorization': 'Bearer ' + t, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
   if (r.status === 404 && (!opts.method || opts.method === 'GET')) return null;
   if (!r.ok) {
     let m = ''; try { m = (await r.json()).message || ''; } catch (_) {}
-    if (r.status === 401) throw new Error('The GitHub token is wrong or has expired.');
-    if (r.status === 403 || r.status === 404) throw new Error('This token can\'t change ' + REPO + '. Give it "Contents: Read and write" for that repository.');
+    if (r.status === 401) throw new Error('The GitHub key is wrong or has expired. Change it in Settings.');
+    if (r.status === 403 || r.status === 404) throw new Error('This GitHub key can\'t change ' + REPO + '. Give it "Contents: Read and write" for that repository.');
     throw new Error('GitHub error ' + r.status + (m ? ': ' + m : ''));
   }
   return r.status === 204 ? {} : r.json();
 }
-function b64text(s) { return btoa(String.fromCharCode(...new TextEncoder().encode(s))); }
-function textb64(b) { return new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, '')), c => c.charCodeAt(0))); }
+const b64text = s => { const b = new TextEncoder().encode(s); let o = ''; for (const x of b) o += String.fromCharCode(x); return btoa(o); };
+const textb64 = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, '')), c => c.charCodeAt(0)));
 
 async function readIndex() {
   const f = await gh('packs.json');
@@ -170,7 +326,7 @@ async function readIndex() {
   return { sha: f.sha, data };
 }
 async function writeIndex(change, message) {
-  for (let i = 0; i < 3; i++) {           // try again if someone changed it at the same moment
+  for (let i = 0; i < 3; i++) {
     const { sha, data } = await readIndex();
     change(data);
     try {
@@ -184,35 +340,51 @@ $('saveTok').onclick = async () => {
   say('tokMsg', 'Checking…');
   try {
     const r = await fetch('https://api.github.com/repos/' + REPO, { headers: { 'Authorization': 'Bearer ' + token(), 'Accept': 'application/vnd.github+json' } });
-    if (!r.ok) throw new Error(r.status === 401 ? 'The GitHub token is wrong or has expired.' : 'GitHub said no (' + r.status + ').');
+    if (!r.ok) throw new Error(r.status === 401 ? 'The GitHub key is wrong or has expired.' : 'GitHub said no (' + r.status + ').');
     const j = await r.json();
-    if (j.permissions && !j.permissions.push) throw new Error('This token can read ' + REPO + ' but can\'t change it.');
+    if (j.permissions && !j.permissions.push) throw new Error('This key can read ' + REPO + ' but can\'t change it.');
     localStorage.setItem('kusaiOwnerToken', token());
     say('tokMsg', '✔ Key works and is saved in this browser.');
-    load();
+    keyNote(); load();
   } catch (e) { say('tokMsg', e.message, true); }
 };
+$('clearTok').onclick = () => { localStorage.removeItem('kusaiOwnerToken'); $('tok').value = ''; keyNote(); say('tokMsg', 'Key removed from this browser.'); load(); };
 
 async function load() {
-  const list = $('list');
-  if (!token()) { list.innerHTML = '<p class="hint">Save your GitHub key to see and change the packs.</p>'; return; }
   say('listMsg', '');
   try {
-    const { data } = await readIndex();
-    list.textContent = '';
-    if (!data.packs.length) { list.innerHTML = '<p class="hint">Nothing published yet.</p>'; return; }
-    for (const p of data.packs) {
-      const row = document.createElement('div'); row.className = 'pack';
-      const d = document.createElement('div');
-      const b = document.createElement('b'); b.textContent = p.title || p.file;
-      const s = document.createElement('span'); s.textContent = p.file + ' · ' + mb(p.size || 0) + (p.added ? ' · ' + p.added : '');
-      d.append(b, s);
-      const del = document.createElement('button'); del.type = 'button'; del.textContent = 'Delete';
-      del.onclick = () => remove(p, del);
-      row.append(d, del); list.append(row);
+    if (token()) packList = (await readIndex()).data.packs;
+    else {
+      // without a key, read the public list (may be a few minutes old)
+      const r = await fetch('https://raw.githubusercontent.com/' + REPO + '/main/packs/packs.json?t=' + Date.now());
+      packList = r.ok ? ((await r.json()).packs || []) : [];
+      if (!token()) say('listMsg', 'Add your GitHub key in Settings to upload or delete packs.');
     }
-  } catch (e) { list.textContent = ''; say('listMsg', e.message, true); }
+  } catch (e) { packList = []; say('listMsg', e.message, true); }
+  $('pCount').textContent = num(packList.length);
+  $('pSize').textContent = packList.length ? mb(packList.reduce((t, p) => t + (p.size || 0), 0)) : '0 MB';
+  const newest = [...packList].sort((a, b) => (b.added || '').localeCompare(a.added || ''))[0];
+  $('pNew').textContent = newest ? (newest.title || newest.file) : '—';
+  $('pNewDate').textContent = newest && newest.added ? 'added ' + newest.added : ' ';
+  drawPacks();
 }
+function drawPacks() {
+  const q = $('pq').value.trim().toLowerCase(), body = $('pRows');
+  const rows = packList.filter(p => ((p.title || '') + ' ' + p.file).toLowerCase().includes(q));
+  body.textContent = '';
+  if (!rows.length) { const tr = el('tr'); const td = el('td', 'empty', packList.length ? 'No pack matches.' : 'No packs yet. Upload one below.'); td.colSpan = 6; tr.append(td); body.append(tr); return; }
+  for (const p of rows) {
+    const tr = el('tr');
+    const t1 = el('td'); t1.append(el('b', null, p.title || p.file));
+    const t5 = el('td'); t5.append(el('span', 'pill live', '● Live'));
+    const t6 = el('td'); const del = el('button', 'icon'); del.type = 'button'; del.title = 'Delete'; del.setAttribute('aria-label', 'Delete ' + (p.title || p.file));
+    del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#ff7a7a" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M6 6l1 15h10l1-15M10 3h4"/></svg>';
+    del.onclick = () => remove(p, del); t6.append(del);
+    tr.append(t1, el('td', null, p.file), el('td', null, mb(p.size || 0)), el('td', null, p.added || '—'), t5, t6);
+    body.append(tr);
+  }
+}
+$('pq').oninput = drawPacks;
 $('reload').onclick = load;
 
 async function remove(p, btn) {
@@ -227,10 +399,11 @@ async function remove(p, btn) {
   } catch (e) { btn.disabled = false; say('listMsg', e.message, true); }
 }
 
+/* ---------- upload ---------- */
 function pick(f) {
   if (!f) return;
   if (!/\.zip$/i.test(f.name)) { say('upMsg', 'Pick a .zip resource pack.', true); return; }
-  if (f.size > MAX) { say('upMsg', 'This pack is ' + mb(f.size) + '. GitHub takes packs up to 95 MB.', true); return; }
+  if (f.size > MAX) { say('upMsg', 'This pack is ' + mb(f.size) + '. Packs can be up to 95 MB.', true); return; }
   chosen = f;
   $('picked').textContent = f.name + ' · ' + mb(f.size);
   if (!$('title').value) $('title').value = f.name.replace(/\.zip$/i, '');
@@ -247,7 +420,6 @@ drop.ondrop = e => { e.preventDefault(); drop.classList.remove('on'); pick(e.dat
 /** A real resource pack has pack.mcmeta at the top of the zip. */
 function hasMcmeta(bytes) {
   const name = new TextEncoder().encode('pack.mcmeta');
-  // central directory entries: signature 50 4B 01 02, name length at +28, name at +46
   for (let i = bytes.length - 46; i >= 0; i--) {
     if (bytes[i] !== 0x50 || bytes[i + 1] !== 0x4B || bytes[i + 2] !== 1 || bytes[i + 3] !== 2) continue;
     const n = bytes[i + 28] | (bytes[i + 29] << 8);
@@ -263,7 +435,6 @@ function toB64(buf) {
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(s);
 }
-
 $('upload').onclick = async () => {
   if (!chosen) { say('upMsg', 'Choose a .zip first.', true); return; }
   const btn = $('upload'); btn.disabled = true; $('upBar').classList.remove('hidden');
@@ -279,7 +450,6 @@ $('upload').onclick = async () => {
       d.packs = d.packs.filter(x => x.file !== file);
       d.packs.unshift({ file, title, size: chosen.size, added: new Date().toISOString().slice(0, 10) });
     }, 'List pack ' + file);
-    localStorage.setItem('kusaiOwnerToken', token());
     say('upMsg', '✔ Published "' + title + '". Players see it in the launcher within a few minutes.');
     chosen = null; $('picked').textContent = 'No file chosen'; $('title').value = ''; $('file').value = '';
     load();
