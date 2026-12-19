@@ -73,8 +73,12 @@ li::before{content:attr(data-n);position:absolute;left:18px;top:16px;width:30px;
 const verNum = t => t.replace(/^v/, '').split(/[.-]/).map(n => parseInt(n, 10) || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
 const updated = r => (r.assets || []).reduce((t, a) => a.updated_at > t ? a.updated_at : t, r.published_at || '');
-fetch('https://api.github.com/repos/norakyuth/KusaiClient/releases?per_page=100', { cache: 'no-store' })
-  .then(r => r.ok ? r.json() : null)
+// news/releases.json is saved by a GitHub job (no limit); the GitHub API is the backup.
+fetch('https://raw.githubusercontent.com/norakyuth/KusaiClient/main/news/releases.json?t=' + Math.floor(Date.now() / 60000))
+  .then(r => r.ok ? r.json() : Promise.reject())
+  .then(j => (j.releases || []).map(x => ({ tag_name: x.tag, draft: false, published_at: x.published,
+      assets: x.assets.map(a => ({ name: a.name, size: a.size, browser_download_url: a.url, updated_at: a.updated })) })))
+  .catch(() => fetch('https://api.github.com/repos/norakyuth/KusaiClient/releases?per_page=100').then(r => r.ok ? r.json() : null))
   .then(list => {
     if (!Array.isArray(list)) return;
     const rel = list.filter(r => !r.draft && /^v\d/.test(r.tag_name) && (r.assets || []).some(a => a.name === 'KusaiClient-Setup.exe'))

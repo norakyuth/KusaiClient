@@ -1,0 +1,64 @@
+name: Download numbers
+
+# Saves the versions and download counts to news/releases.json, so the download site and the
+# owner site can read them without asking the GitHub API (which allows only 60 requests an hour).
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_run:
+    workflows: ['Release KusaiClient']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stats
+  cancel-in-progress: false
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Collect versions and downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p news
+          gh api "repos/${{ github.repository }}/releases?per_page=100" > /tmp/releases.json
+          python3 - <<'PY'
+          import json, datetime
+          rel = json.load(open('/tmp/releases.json'))
+          out = []
+          for r in rel:
+              if r.get('draft'):
+                  continue
+              assets = [{'name': a['name'], 'size': a['size'], 'downloads': a['download_count'],
+                         'url': a['browser_download_url'], 'updated': a['updated_at']} for a in r.get('assets', [])]
+              out.append({'tag': r['tag_name'], 'published': r.get('published_at') or r.get('created_at'),
+                          'updated': max([a['updated'] for a in assets] + [r.get('published_at') or '']),
+                          'assets': assets})
+          new = {'releases': out}
+          try:
+              old = json.load(open('news/releases.json'))
+              old.pop('generated', None)
+          except Exception:
+              old = None
+          if old != new:
+              new['generated'] = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+              json.dump(new, open('news/releases.json', 'w'), indent=1)
+              open('news/releases.json', 'a').write('\n')
+          PY
+      - name: Save
+        run: |
+          if [ -n "$(git status --porcelain news/releases.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add news/releases.json
+            git commit -q -m "Update download numbers"
+            git push -q origin HEAD:main || (git pull -q --rebase origin main && git push -q origin HEAD:main)
+          fi
