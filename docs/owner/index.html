@@ -318,7 +318,8 @@ async function stats() {
     $('statNote').textContent = note;
     const vn = t => t.replace(/^v/, '').split(/[.-]/).map(n => parseInt(n, 10) || 0);
     const cmp = (a, b) => { const x = vn(a), y = vn(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-    const rel = list.filter(x => !x.draft && /^v\d/.test(x.tag_name)).sort((a, b) => cmp(b.tag_name, a.tag_name));
+    const HIDDEN = ['v1.0.7', 'v1.0.0']; // old versions removed from the sites
+    const rel = list.filter(x => !x.draft && !HIDDEN.includes(x.tag_name) && /^v\d/.test(x.tag_name)).sort((a, b) => cmp(b.tag_name, a.tag_name));
     if (rel.length) CURRENT = rel[0].tag_name;
     $('nLatest').textContent = CURRENT;
     versions = rel.map(x => {
