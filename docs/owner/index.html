@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>KusaiClient Owner</title>
+<link rel="icon" href="../logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#fff;--mute:#9a9a9a;--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse 70% 55% at 50% 20%,#262626 0%,#0b0b0b 55%,#000 100%) fixed,#000;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;min-height:100vh}
+main{max-width:720px;margin:0 auto;padding:48px 20px 64px}
+header{display:flex;align-items:center;gap:16px;margin-bottom:28px}
+header img{width:56px;height:56px;image-rendering:pixelated;filter:drop-shadow(0 0 18px rgba(255,255,255,.35))}
+h1{font:400 22px/1.3 "Press Start 2P",monospace;margin:0;letter-spacing:1px;text-shadow:3px 3px 0 #3a3a3a}
+header p{margin:4px 0 0;color:var(--mute);font-size:14px}
+h2{font:400 13px "Press Start 2P",monospace;letter-spacing:1px;margin:0 0 14px}
+.card{border:1px solid var(--line);border-radius:16px;background:rgba(10,10,10,.78);padding:20px;margin-bottom:18px}
+label{display:block;color:var(--mute);font-size:14px;margin:0 0 6px}
+input[type=password],input[type=text]{width:100%;font:15px Inter,sans-serif;color:#fff;background:#0e0e0e;border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:12px 14px;min-height:46px}
+input:focus-visible,button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row input{flex:1 1 260px}
+button{font:700 15px Inter,sans-serif;border-radius:999px;padding:0 22px;min-height:46px;cursor:pointer;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff}
+button:hover{background:rgba(255,255,255,.1)}
+button.main{background:#fff;color:#000;border-color:#fff}
+button.main:hover{background:#e0e0e0}
+button:disabled{opacity:.5;cursor:default}
+.hint{color:var(--mute);font-size:14px;margin:10px 0 0}
+.hint a{color:#fff}
+.msg{min-height:24px;margin-top:12px;font-weight:600}
+.msg.bad{color:#ff7a7a}
+.drop{border:2px dashed rgba(255,255,255,.25);border-radius:14px;padding:26px;text-align:center;color:var(--mute);cursor:pointer;margin-bottom:12px}
+.drop.on{border-color:#fff;color:#fff;background:rgba(255,255,255,.05)}
+.drop b{color:#fff}
+.pack{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;background:#0b0b0b}
+.pack div{flex:1}
+.pack b{display:block}
+.pack span{color:var(--mute);font-size:14px}
+.pack button{min-height:38px;padding:0 16px;font-size:14px}
+#gate{max-width:420px;margin:12vh auto 0}
+.hidden{display:none}
+bar{display:block;height:4px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:10px}
+bar i{display:block;height:100%;width:40%;background:#fff;animation:slide 1.1s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+</style>
+</head>
+<body>
+<main>
+  <section id="gate" class="card">
+    <header><img src="../logo.png" alt=""><div><h1>OWNER</h1><p>KusaiClient owner page</p></div></header>
+    <form id="pwForm">
+      <label for="pw">Password</label>
+      <div class="row"><input id="pw" type="password" autocomplete="current-password" required><button class="main" type="submit">Open</button></div>
+      <div id="pwMsg" class="msg bad" role="alert"></div>
+    </form>
+  </section>
+
+  <section id="app" class="hidden">
+    <header><img src="../logo.png" alt=""><div><h1>KUSAI PACKS</h1><p>Upload resource packs. Every player sees them in the launcher under <b>Kusai Packs</b>.</p></div></header>
+
+    <div class="card">
+      <h2>GITHUB KEY</h2>
+      <label for="tok">Your GitHub token (needed once on this browser)</label>
+      <div class="row"><input id="tok" type="password" placeholder="github_pat_…" autocomplete="off"><button id="saveTok" type="button">Save and check</button></div>
+      <p class="hint">Make one at <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Fine-grained token</a>: Repository access → only <b>norakyuth/KusaiClient</b>, Permissions → <b>Contents: Read and write</b>. It is kept only in this browser.</p>
+      <div id="tokMsg" class="msg" role="status"></div>
+    </div>
+
+    <div class="card">
+      <h2>UPLOAD A PACK</h2>
+      <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose a resource pack zip"><b>Choose a .zip</b> or drop it here<br><span id="picked">No file chosen</span></div>
+      <input id="file" type="file" accept=".zip,application/zip" class="hidden">
+      <label for="title">Name players will see</label>
+      <div class="row"><input id="title" type="text" maxlength="60" placeholder="My Pack"><button id="upload" class="main" type="button">Upload</button></div>
+      <div id="upBar" class="hidden"><bar><i></i></bar></div>
+      <div id="upMsg" class="msg" role="status"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">PUBLISHED PACKS</h2><button id="reload" type="button">Refresh</button></div>
+      <div id="list"><p class="hint">Loading…</p></div>
+      <div id="listMsg" class="msg" role="status"></div>
+    </div>
+    <p class="hint"><button id="lock" type="button">Lock</button></p>
+  </section>
+</main>
+<script>
+const REPO = 'norakyuth/KusaiClient';
+const API = 'https://api.github.com/repos/' + REPO + '/contents/packs/';
+const PW_HASH = '5a229ce8dfabfa2fef9541946668c7943422e8a0b9c8502e312067a58b2b8f96';
+const MAX = 95 * 1024 * 1024;
+const $ = id => document.getElementById(id);
+let chosen = null;
+
+async function sha256(t) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function unlock() { $('gate').classList.add('hidden'); $('app').classList.remove('hidden'); $('tok').value = localStorage.getItem('kusaiOwnerToken') || ''; load(); }
+$('pwForm').onsubmit = async e => {
+  e.preventDefault();
+  if (await sha256($('pw').value) === PW_HASH) { sessionStorage.setItem('kusaiOwner', '1'); unlock(); }
+  else { $('pwMsg').textContent = 'Wrong password.'; $('pw').value = ''; $('pw').focus(); }
+};
+$('lock').onclick = () => { sessionStorage.removeItem('kusaiOwner'); location.reload(); };
+if (sessionStorage.getItem('kusaiOwner') === '1') unlock(); else $('pw').focus();
+
+function token() { return $('tok').value.trim(); }
+function say(id, text, bad) { const m = $(id); m.textContent = text; m.classList.toggle('bad', !!bad); }
+function mb(n) { return n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
+
+async function gh(path, opts = {}) {
+  const t = token();
+  if (!t) throw new Error('Paste your GitHub token first.');
+  const r = await fetch(API + path, { ...opts, cache: 'no-store', headers: { 'Authorization': 'Bearer ' + t, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
+  if (r.status === 404 && (!opts.method || opts.method === 'GET')) return null;
+  if (!r.ok) {
+    let m = ''; try { m = (await r.json()).message || ''; } catch (_) {}
+    if (r.status === 401) throw new Error('The GitHub token is wrong or has expired.');
+    if (r.status === 403 || r.status === 404) throw new Error('This token can\'t change ' + REPO + '. Give it "Contents: Read and write" for that repository.');
+    throw new Error('GitHub error ' + r.status + (m ? ': ' + m : ''));
+  }
+  return r.status === 204 ? {} : r.json();
+}
+function b64text(s) { return btoa(String.fromCharCode(...new TextEncoder().encode(s))); }
+function textb64(b) { return new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, '')), c => c.charCodeAt(0))); }
+
+async function readIndex() {
+  const f = await gh('packs.json');
+  if (!f) return { sha: null, data: { packs: [] } };
+  let data; try { data = JSON.parse(textb64(f.content)); } catch (_) { data = { packs: [] }; }
+  if (!Array.isArray(data.packs)) data.packs = [];
+  return { sha: f.sha, data };
+}
+async function writeIndex(change, message) {
+  for (let i = 0; i < 3; i++) {           // try again if someone changed it at the same moment
+    const { sha, data } = await readIndex();
+    change(data);
+    try {
+      await gh('packs.json', { method: 'PUT', body: JSON.stringify({ message, content: b64text(JSON.stringify(data, null, 2) + '\n'), ...(sha ? { sha } : {}) }) });
+      return;
+    } catch (e) { if (i === 2 || !/409|does not match/.test(e.message)) throw e; }
+  }
+}
+
+$('saveTok').onclick = async () => {
+  say('tokMsg', 'Checking…');
+  try {
+    const r = await fetch('https://api.github.com/repos/' + REPO, { headers: { 'Authorization': 'Bearer ' + token(), 'Accept': 'application/vnd.github+json' } });
+    if (!r.ok) throw new Error(r.status === 401 ? 'The GitHub token is wrong or has expired.' : 'GitHub said no (' + r.status + ').');
+    const j = await r.json();
+    if (j.permissions && !j.permissions.push) throw new Error('This token can read ' + REPO + ' but can\'t change it.');
+    localStorage.setItem('kusaiOwnerToken', token());
+    say('tokMsg', '✔ Key works and is saved in this browser.');
+    load();
+  } catch (e) { say('tokMsg', e.message, true); }
+};
+
+async function load() {
+  const list = $('list');
+  if (!token()) { list.innerHTML = '<p class="hint">Save your GitHub key to see and change the packs.</p>'; return; }
+  say('listMsg', '');
+  try {
+    const { data } = await readIndex();
+    list.textContent = '';
+    if (!data.packs.length) { list.innerHTML = '<p class="hint">Nothing published yet.</p>'; return; }
+    for (const p of data.packs) {
+      const row = document.createElement('div'); row.className = 'pack';
+      const d = document.createElement('div');
+      const b = document.createElement('b'); b.textContent = p.title || p.file;
+      const s = document.createElement('span'); s.textContent = p.file + ' · ' + mb(p.size || 0) + (p.added ? ' · ' + p.added : '');
+      d.append(b, s);
+      const del = document.createElement('button'); del.type = 'button'; del.textContent = 'Delete';
+      del.onclick = () => remove(p, del);
+      row.append(d, del); list.append(row);
+    }
+  } catch (e) { list.textContent = ''; say('listMsg', e.message, true); }
+}
+$('reload').onclick = load;
+
+async function remove(p, btn) {
+  if (!confirm('Remove "' + (p.title || p.file) + '" for every player?')) return;
+  btn.disabled = true; say('listMsg', 'Deleting…');
+  try {
+    const f = await gh(encodeURIComponent(p.file));
+    if (f) await gh(encodeURIComponent(p.file), { method: 'DELETE', body: JSON.stringify({ message: 'Remove pack ' + p.file, sha: f.sha }) });
+    await writeIndex(d => { d.packs = d.packs.filter(x => x.file !== p.file); }, 'Remove pack ' + p.file);
+    say('listMsg', '✔ Removed ' + (p.title || p.file));
+    load();
+  } catch (e) { btn.disabled = false; say('listMsg', e.message, true); }
+}
+
+function pick(f) {
+  if (!f) return;
+  if (!/\.zip$/i.test(f.name)) { say('upMsg', 'Pick a .zip resource pack.', true); return; }
+  if (f.size > MAX) { say('upMsg', 'This pack is ' + mb(f.size) + '. GitHub takes packs up to 95 MB.', true); return; }
+  chosen = f;
+  $('picked').textContent = f.name + ' · ' + mb(f.size);
+  if (!$('title').value) $('title').value = f.name.replace(/\.zip$/i, '');
+  say('upMsg', '');
+}
+const drop = $('drop');
+drop.onclick = () => $('file').click();
+drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
+$('file').onchange = e => pick(e.target.files[0]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('on'); };
+drop.ondragleave = () => drop.classList.remove('on');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('on'); pick(e.dataTransfer.files[0]); };
+
+/** A real resource pack has pack.mcmeta at the top of the zip. */
+function hasMcmeta(bytes) {
+  const name = new TextEncoder().encode('pack.mcmeta');
+  // central directory entries: signature 50 4B 01 02, name length at +28, name at +46
+  for (let i = bytes.length - 46; i >= 0; i--) {
+    if (bytes[i] !== 0x50 || bytes[i + 1] !== 0x4B || bytes[i + 2] !== 1 || bytes[i + 3] !== 2) continue;
+    const n = bytes[i + 28] | (bytes[i + 29] << 8);
+    if (n !== name.length) continue;
+    let ok = true;
+    for (let k = 0; k < n; k++) if (bytes[i + 46 + k] !== name[k]) { ok = false; break; }
+    if (ok) return true;
+  }
+  return false;
+}
+function toB64(buf) {
+  const bytes = new Uint8Array(buf); let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+$('upload').onclick = async () => {
+  if (!chosen) { say('upMsg', 'Choose a .zip first.', true); return; }
+  const btn = $('upload'); btn.disabled = true; $('upBar').classList.remove('hidden');
+  try {
+    const buf = await chosen.arrayBuffer();
+    if (!hasMcmeta(new Uint8Array(buf))) throw new Error('"' + chosen.name + '" is not a Minecraft resource pack (there is no pack.mcmeta inside).');
+    const file = chosen.name.replace(/[^A-Za-z0-9._-]/g, '_');
+    const title = $('title').value.trim() || file.replace(/\.zip$/i, '');
+    say('upMsg', 'Uploading ' + file + ' (' + mb(chosen.size) + ')…');
+    const old = await gh(encodeURIComponent(file));
+    await gh(encodeURIComponent(file), { method: 'PUT', body: JSON.stringify({ message: 'Add pack ' + file, content: toB64(buf), ...(old ? { sha: old.sha } : {}) }) });
+    await writeIndex(d => {
+      d.packs = d.packs.filter(x => x.file !== file);
+      d.packs.unshift({ file, title, size: chosen.size, added: new Date().toISOString().slice(0, 10) });
+    }, 'List pack ' + file);
+    localStorage.setItem('kusaiOwnerToken', token());
+    say('upMsg', '✔ Published "' + title + '". Players see it in the launcher within a few minutes.');
+    chosen = null; $('picked').textContent = 'No file chosen'; $('title').value = ''; $('file').value = '';
+    load();
+  } catch (e) { say('upMsg', e.message, true); }
+  btn.disabled = false; $('upBar').classList.add('hidden');
+};
+</script>
+</body>
+</html>

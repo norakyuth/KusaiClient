@@ -84,7 +84,7 @@ fetch('https://api.github.com/repos/norakyuth/KusaiClient/releases')
   .then(list => {
     if (!Array.isArray(list)) return;
     const box = document.getElementById('vlist'); box.textContent = '';
-    list.filter(r => !r.draft && r.tag_name !== 'v1.0.8' && r.tag_name !== 'packs').forEach((r, i) => {
+    list.filter(r => !r.draft && r.tag_name !== 'v1.0.8').forEach((r, i) => {
       const exe = (r.assets || []).find(a => a.name === 'KusaiClient-Setup.exe');
       if (!exe) return;
       const row = document.createElement('div'); row.className = 'vrow';

@@ -73,6 +73,10 @@ public final class Icons {
                         g.fill(new Rectangle2D.Double(6.5, 12.5, 3, 3));
                         g.fill(new Rectangle2D.Double(14.5, 15, 3, 3));
                     }
+                    case "kusaipacks" -> {
+                        g.draw(new RoundRectangle2D.Double(3, 3, 18, 18, 4, 4));
+                        g.fill(poly(13, 5, 7, 13, 11, 13, 10, 19, 17, 10, 13, 10, 14, 5));
+                    }
                     case "lock" -> {
                         g.draw(new RoundRectangle2D.Double(5, 11, 14, 10, 3, 3));
                         g.draw(new Arc2D.Double(8, 4, 8, 12, 0, 180, Arc2D.OPEN));

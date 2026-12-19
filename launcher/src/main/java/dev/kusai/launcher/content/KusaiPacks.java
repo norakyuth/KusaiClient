@@ -7,13 +7,8 @@ import com.google.gson.JsonParser;
 import dev.kusai.launcher.core.*;
 
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
-import java.security.MessageDigest;
-import java.time.Duration;
 import java.util.*;
 import java.util.zip.ZipFile;
 
@@ -21,23 +16,17 @@ import java.util.zip.ZipFile;
  * Resource packs made by you, not from Modrinth or CurseForge.
  * <ul>
  *   <li>Your own packs: any .zip (or pack folder) on your computer, copied into a profile.</li>
- *   <li>Kusai packs: packs the owner published for every player. They are kept as files on the
- *       "packs" release of the KusaiClient GitHub project, so anyone can download them and only the
- *       owner (with a GitHub token) can add or remove them.</li>
+ *   <li>Kusai packs: packs the owner published for every player from the owner website. They are kept
+ *       in the packs/ folder of the KusaiClient GitHub project, listed in packs/packs.json.</li>
  * </ul>
  */
 public final class KusaiPacks {
     private KusaiPacks() {}
 
     public static final String REPO = "norakyuth/KusaiClient";
-    public static final String TAG = "packs";
-    private static final String API = "https://api.github.com/repos/" + REPO;
-
-    /** SHA-256 of the owner page password. */
-    private static final String OWNER_HASH = "5a229ce8dfabfa2fef9541946668c7943422e8a0b9c8502e312067a58b2b8f96";
 
     /** A pack the owner published. */
-    public record Pack(long id, String fileName, String title, long size, long downloads, String url) {
+    public record Pack(String fileName, String title, long size, String added, String url) {
         @Override public String toString() { return title; }
     }
 
@@ -174,129 +163,32 @@ public final class KusaiPacks {
 
     // ---------------------------------------------------------------- Kusai packs (from the owner)
 
-    /** The packs the owner published. Anyone can read this list. */
+    /** Where the owner website keeps the packs: the packs/ folder of the KusaiClient GitHub project. */
+    public static final String RAW = "https://raw.githubusercontent.com/" + REPO + "/main/packs/";
+
+    /** The packs the owner published (packs/packs.json). Anyone can read this list. */
     public static List<Pack> published() throws IOException {
-        Http.Response r = Http.get(API + "/releases/tags/" + TAG, "Accept", "application/vnd.github+json");
+        Http.Response r = Http.get(RAW + "packs.json?t=" + System.currentTimeMillis() / 60000);
         if (r.status() == 404) return List.of();
         if (!r.ok()) throw new IOException("Could not load Kusai packs (HTTP " + r.status() + ").");
-        return packs(r.json());
-    }
-
-    private static List<Pack> packs(JsonObject release) {
         List<Pack> out = new ArrayList<>();
-        for (JsonElement e : Json.arr(release, "assets")) {
-            JsonObject a = e.getAsJsonObject();
-            String name = Json.str(a, "name", "");
-            if (!name.toLowerCase(Locale.ROOT).endsWith(".zip")) continue;
-            String label = Json.str(a, "label", "");
-            out.add(new Pack(Json.num(a, "id", 0), name, label.isBlank() ? name.replaceAll("(?i)\\.zip$", "").replace('.', ' ') : label,
-                    Json.num(a, "size", 0), Json.num(a, "download_count", 0), Json.str(a, "browser_download_url")));
+        for (JsonElement e : Json.arr(r.json(), "packs")) {
+            JsonObject o = e.getAsJsonObject();
+            String file = Json.str(o, "file", "");
+            if (!file.toLowerCase(Locale.ROOT).endsWith(".zip") || file.contains("/") || file.contains("\\") || file.contains("..")) continue;
+            String title = Json.str(o, "title", "");
+            out.add(new Pack(file, title.isBlank() ? file.replaceAll("(?i)\\.zip$", "") : title, Json.num(o, "size", 0),
+                    Json.str(o, "added", ""), RAW + file.replace(" ", "%20")));
         }
-        out.sort(Comparator.comparing(p -> p.title().toLowerCase(Locale.ROOT)));
         return out;
     }
 
     /** Download a Kusai pack into a profile and turn it on. */
     public static Path install(Pack p, Instance inst) throws IOException {
         Path target = folder(inst).resolve(p.fileName());
-        Http.download(new Http.Download(p.url(), target, null, p.size()));
+        Files.deleteIfExists(target); // the owner may have uploaded a newer copy with the same name
+        Http.download(new Http.Download(p.url(), target, null, 0));
         enable(inst, p.fileName());
         return target;
-    }
-
-    // ---------------------------------------------------------------- owner page
-
-    public static boolean checkPassword(char[] pw) {
-        try {
-            byte[] h = MessageDigest.getInstance("SHA-256").digest(new String(pw).getBytes(StandardCharsets.UTF_8));
-            return MessageDigest.isEqual(HexFormat.of().formatHex(h).getBytes(StandardCharsets.US_ASCII), OWNER_HASH.getBytes(StandardCharsets.US_ASCII));
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    private static String[] auth(String token) {
-        return new String[]{"Authorization", "Bearer " + token.trim(), "Accept", "application/vnd.github+json", "X-GitHub-Api-Version", "2022-11-28"};
-    }
-
-    private static Http.Response call(String method, String url, String token, HttpRequest.BodyPublisher body, String contentType) throws IOException {
-        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(30)).header("User-Agent", Http.USER_AGENT);
-        String[] h = auth(token);
-        for (int i = 0; i + 1 < h.length; i += 2) b.header(h[i], h[i + 1]);
-        if (contentType != null) b.header("Content-Type", contentType);
-        b.method(method, body == null ? HttpRequest.BodyPublishers.noBody() : body);
-        try {
-            HttpResponse<String> r = Http.CLIENT.send(b.build(), HttpResponse.BodyHandlers.ofString());
-            return new Http.Response(r.statusCode(), r.body());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IOException("Interrupted", e);
-        }
-    }
-
-    private static IOException fail(String what, Http.Response r) {
-        String msg = "";
-        try { msg = Json.str(r.json(), "message", ""); } catch (Exception ignored) {}
-        if (r.status() == 401) return new IOException(what + ": the GitHub token is wrong or has expired.");
-        if (r.status() == 403 || r.status() == 404)
-            return new IOException(what + ": the GitHub token can't change " + REPO + ". Give it \"Contents: Read and write\" for that repository.");
-        return new IOException(what + " (HTTP " + r.status() + (msg.isBlank() ? "" : ": " + msg) + ")");
-    }
-
-    /** The "packs" release, made the first time the owner uploads. Returns its JSON. */
-    private static JsonObject release(String token, boolean create) throws IOException {
-        Http.Response r = call("GET", API + "/releases/tags/" + TAG, token, null, null);
-        if (r.ok()) return r.json();
-        if (r.status() != 404 || !create) throw fail("Could not open the packs list", r);
-        JsonObject body = new JsonObject();
-        body.addProperty("tag_name", TAG);
-        body.addProperty("target_commitish", "main");
-        body.addProperty("name", "Kusai Packs");
-        body.addProperty("body", "Resource packs for KusaiClient. Install them from the Resource Packs page in the launcher.");
-        body.addProperty("prerelease", true);
-        r = call("POST", API + "/releases", token, HttpRequest.BodyPublishers.ofString(body.toString()), "application/json");
-        if (!r.ok()) throw fail("Could not make the packs list", r);
-        return r.json();
-    }
-
-    /** Check the token works for this repository. */
-    public static void testToken(String token) throws IOException {
-        Http.Response r = call("GET", API, token, null, null);
-        if (!r.ok()) throw fail("GitHub said no", r);
-        JsonObject perms = Json.obj(r.json(), "permissions");
-        if (perms != null && perms.has("push") && !perms.get("push").getAsBoolean())
-            throw new IOException("This GitHub token can read " + REPO + " but can't change it.");
-    }
-
-    public static List<Pack> published(String token) throws IOException {
-        Http.Response r = call("GET", API + "/releases/tags/" + TAG, token, null, null);
-        if (r.status() == 404) return List.of();
-        if (!r.ok()) throw fail("Could not load the packs", r);
-        return packs(r.json());
-    }
-
-    /** Publish a pack for every player. A pack with the same file name is replaced. */
-    public static void upload(String token, Path file, String title) throws IOException {
-        if (Files.isDirectory(file) || !file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip"))
-            throw new IOException("Pick a .zip resource pack.");
-        if (!isPack(file)) throw new IOException("\"" + file.getFileName() + "\" is not a Minecraft resource pack (there is no pack.mcmeta inside).");
-        JsonObject rel = release(token, true);
-        String name = file.getFileName().toString().replaceAll("[^A-Za-z0-9._-]", "_");
-        for (JsonElement e : Json.arr(rel, "assets")) {
-            JsonObject a = e.getAsJsonObject();
-            if (name.equalsIgnoreCase(Json.str(a, "name", ""))) {
-                Http.Response d = call("DELETE", API + "/releases/assets/" + Json.num(a, "id", 0), token, null, null);
-                if (!d.ok() && d.status() != 404) throw fail("Could not replace the old copy", d);
-            }
-        }
-        String uploadUrl = Json.str(rel, "upload_url", "").replaceAll("\\{.*}$", "");
-        String url = uploadUrl + "?name=" + Http.enc(name) + (title == null || title.isBlank() ? "" : "&label=" + Http.enc(title.trim()));
-        Http.Response r = call("POST", url, token, HttpRequest.BodyPublishers.ofFile(file), "application/zip");
-        if (!r.ok()) throw fail("Upload failed", r);
-    }
-
-    public static void delete(String token, Pack p) throws IOException {
-        Http.Response r = call("DELETE", API + "/releases/assets/" + p.id(), token, null, null);
-        if (!r.ok() && r.status() != 404) throw fail("Could not delete the pack", r);
     }
 }

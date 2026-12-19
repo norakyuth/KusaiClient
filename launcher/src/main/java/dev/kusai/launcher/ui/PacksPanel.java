@@ -16,16 +16,13 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.List;
 
-/** Your own resource packs (from your computer) and the packs the owner made for KusaiClient. */
+/** Your own resource packs, added from your computer. */
 public class PacksPanel extends JPanel {
     private final MainFrame frame;
     private final JComboBox<Instance> target = new JComboBox<>();
     private final DefaultListModel<Path> mine = new DefaultListModel<>();
     private final JList<Path> mineList = new JList<>(mine);
-    private final DefaultListModel<KusaiPacks.Pack> kusai = new DefaultListModel<>();
-    private final JList<KusaiPacks.Pack> kusaiList = new JList<>(kusai);
     private final JLabel status = new JLabel(" ");
-    private final JLabel kusaiStatus = new JLabel(" ");
     private final Map<Path, Icon> icons = new HashMap<>();
     private final Map<Path, String> descs = new HashMap<>();
     private boolean refreshing;
@@ -33,7 +30,7 @@ public class PacksPanel extends JPanel {
     public PacksPanel(MainFrame frame) {
         super(new BorderLayout());
         this.frame = frame;
-        JPanel page = Ui.page("Resource Packs", "Add your own resource packs from your computer, or get the packs made for KusaiClient.");
+        JPanel page = Ui.page("Resource Packs", "Add your own resource packs from your computer. Drag .zip files here or press Add my pack.");
         add(page);
 
         JPanel body = new JPanel(new BorderLayout(0, 12));
@@ -46,18 +43,10 @@ public class PacksPanel extends JPanel {
         left.add(Ui.muted("Profile:"));
         left.add(target);
         target.addActionListener(e -> { if (!refreshing) loadMine(); });
-        JButton owner = Ui.button("Owner", "lock");
-        owner.setToolTipText(Ui.tr("Owner page: publish packs for every player (needs the password)"));
-        owner.addActionListener(e -> OwnerDialog.open(this, this::loadKusai));
         top.add(left, BorderLayout.WEST);
-        top.add(owner, BorderLayout.EAST);
         body.add(top, BorderLayout.NORTH);
 
-        JPanel cols = new JPanel(new GridLayout(1, 2, 14, 0));
-        cols.setOpaque(false);
-        cols.add(mineCard());
-        cols.add(kusaiCard());
-        body.add(cols, BorderLayout.CENTER);
+        body.add(mineCard(), BorderLayout.CENTER);
         page.add(body, BorderLayout.CENTER);
 
         // Drop .zip files or pack folders anywhere on the page.
@@ -83,7 +72,7 @@ public class PacksPanel extends JPanel {
         JPanel head = new JPanel(new GridLayout(0, 1, 0, 2));
         head.setOpaque(false);
         head.add(Ui.heading("My packs"));
-        head.add(Ui.muted("Your own .zip packs. Drag them here or press Add my pack."));
+        head.add(Ui.muted("Your own .zip packs. Packs you add are turned on for the next time you play."));
         card.add(head, BorderLayout.NORTH);
 
         mineList.setCellRenderer((list, p, i, sel, focus) -> row(icons.get(p), name(p),
@@ -109,11 +98,9 @@ public class PacksPanel extends JPanel {
             loadMine();
             status.setText(Ui.tr("✔ It will be used the next time you play."));
         });
-        JButton del = Ui.button("", "trash");
-        del.setToolTipText(Ui.tr("Delete"));
+        JButton del = Ui.button("Delete", "trash");
         del.addActionListener(e -> deleteSelected());
-        JButton folder = Ui.button("", "folder");
-        folder.setToolTipText(Ui.tr("Open folder"));
+        JButton folder = Ui.button("Open folder", "folder");
         folder.addActionListener(e -> { Instance inst = inst(); if (inst != null) Ui.open(KusaiPacks.folder(inst).toFile()); });
         btns.add(add);
         btns.add(on);
@@ -124,42 +111,7 @@ public class PacksPanel extends JPanel {
         return card;
     }
 
-    private JPanel kusaiCard() {
-        JPanel card = Ui.card();
-        card.setLayout(new BorderLayout(0, 10));
-        JPanel head = new JPanel(new GridLayout(0, 1, 0, 2));
-        head.setOpaque(false);
-        head.add(Ui.heading("Kusai packs"));
-        head.add(Ui.muted("Packs made for KusaiClient by the owner."));
-        card.add(head, BorderLayout.NORTH);
-
-        kusaiList.setCellRenderer((list, p, i, sel, focus) -> row(Icons.of("packs", 30, Theme.TEXT), p.title(),
-                mb(p.size()) + "   •   " + p.downloads() + " " + Ui.tr("downloads") + (installedHere(p) ? "   •   " + Ui.tr("Installed") : ""), sel));
-        kusaiList.setOpaque(false);
-        kusaiList.setFixedCellHeight(62);
-        kusaiList.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override public void mouseClicked(java.awt.event.MouseEvent e) { if (e.getClickCount() == 2) installKusai(); }
-        });
-        card.add(Ui.scroll(kusaiList), BorderLayout.CENTER);
-
-        JPanel south = new JPanel(new BorderLayout(0, 6));
-        south.setOpaque(false);
-        kusaiStatus.setForeground(Theme.MUTED);
-        south.add(kusaiStatus, BorderLayout.NORTH);
-        JPanel btns = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-        btns.setOpaque(false);
-        JButton get = Ui.primary("Install", "download");
-        get.addActionListener(e -> installKusai());
-        JButton reload = Ui.button("Refresh", null);
-        reload.addActionListener(e -> loadKusai());
-        btns.add(get);
-        btns.add(reload);
-        south.add(btns, BorderLayout.CENTER);
-        card.add(south, BorderLayout.SOUTH);
-        return card;
-    }
-
-    static JComponent row(Icon icon, String title, String sub, boolean sel) {
+    public static JComponent row(Icon icon, String title, String sub, boolean sel) {
         JPanel r = new JPanel(new BorderLayout(12, 0));
         r.setOpaque(true);
         r.setBackground(sel ? Theme.SELECT_SOLID : Theme.CARD_SOLID);
@@ -189,7 +141,6 @@ public class PacksPanel extends JPanel {
         target.setSelectedItem(keep != null && Settings.get().instances.contains(keep) ? keep : Settings.get().instance());
         refreshing = false;
         loadMine();
-        loadKusai();
     }
 
     private Instance inst() { return (Instance) target.getSelectedItem(); }
@@ -209,17 +160,7 @@ public class PacksPanel extends JPanel {
             mine.clear();
             list.forEach(mine::addElement);
             status.setText(list.isEmpty() ? Ui.tr("No packs in this profile yet.") : list.size() + " " + Ui.tr("packs in") + " " + inst.name);
-            kusaiList.repaint();
         });
-    }
-
-    void loadKusai() {
-        kusaiStatus.setText(Ui.tr("Loading…"));
-        Ui.async(this, KusaiPacks::published, list -> {
-            kusai.clear();
-            list.forEach(kusai::addElement);
-            kusaiStatus.setText(list.isEmpty() ? Ui.tr("No Kusai packs yet.") : list.size() + " " + Ui.tr("packs") + "  •  " + Ui.tr("double-click one to install it"));
-        }, () -> kusaiStatus.setText(Ui.tr("Could not load Kusai packs. Check your internet.")));
     }
 
     private void addFiles(File[] files) {
@@ -255,23 +196,6 @@ public class PacksPanel extends JPanel {
         Ui.async(this, () -> { KusaiPacks.remove(p); return true; }, ok -> loadMine());
     }
 
-    private void installKusai() {
-        Instance inst = inst();
-        KusaiPacks.Pack p = kusaiList.getSelectedValue();
-        if (p == null) { Ui.info(this, "Select a pack first."); return; }
-        if (inst == null) return;
-        kusaiStatus.setText(Ui.tr("Downloading") + " " + p.title() + "…");
-        Ui.async(this, () -> KusaiPacks.install(p, inst), path -> {
-            kusaiStatus.setText("✔ " + p.title() + " " + Ui.tr("is installed and turned on in") + " " + inst.name);
-            loadMine();
-        }, () -> kusaiStatus.setText(Ui.tr("Download failed.")));
-    }
-
-    private boolean installedHere(KusaiPacks.Pack p) {
-        for (int i = 0; i < mine.size(); i++) if (mine.get(i).getFileName().toString().equalsIgnoreCase(p.fileName())) return true;
-        return false;
-    }
-
     private boolean enabled(Path p) {
         Instance inst = inst();
         if (inst == null) return false;
@@ -288,7 +212,7 @@ public class PacksPanel extends JPanel {
         return p.getFileName().toString().replaceAll("(?i)\\.zip$", "");
     }
 
-    static String mb(long bytes) {
+    public static String mb(long bytes) {
         return bytes < 1024 * 1024 ? Math.max(1, bytes / 1024) + " KB" : String.format(Locale.ROOT, "%.1f MB", bytes / 1048576.0);
     }
 
