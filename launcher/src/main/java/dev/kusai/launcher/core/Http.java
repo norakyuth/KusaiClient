@@ -23,10 +23,61 @@ public final class Http {
     private Http() {}
 
     public static final String USER_AGENT = "KusaiClient/1.0";
+    static { allowOlderTls(); }
     public static final HttpClient CLIENT = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NORMAL)
             .connectTimeout(Duration.ofSeconds(20))
             .build();
+    /** Second try when a secure connection fails: plain HTTP/1.1 over TLS 1.2, which old routers, antivirus and proxies understand. */
+    private static final HttpClient FALLBACK = fallbackClient();
+
+    /**
+     * Java 21 refuses some older ways to make a secure connection (RSA key exchange, static ECDH, SHA-1 signatures).
+     * Some home routers, internet providers and antivirus "web shields" still only offer those, which makes every
+     * download fail with "handshake_failure". Browsers still accept them, so the launcher does too.
+     * Must run before the first secure connection is made.
+     */
+    public static void allowOlderTls() {
+        try {
+            java.security.Security.setProperty("jdk.tls.disabledAlgorithms",
+                    "SSLv3, TLSv1, TLSv1.1, DTLSv1.0, RC4, DES, MD5withRSA, DH keySize < 1024, EC keySize < 224, 3DES_EDE_CBC, anon, NULL");
+        } catch (Throwable ignored) {}
+    }
+
+    private static HttpClient fallbackClient() {
+        HttpClient.Builder b = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .connectTimeout(Duration.ofSeconds(20));
+        try {
+            javax.net.ssl.SSLParameters p = javax.net.ssl.SSLContext.getDefault().getDefaultSSLParameters();
+            p.setProtocols(new String[]{"TLSv1.2"});
+            b.sslParameters(p);
+        } catch (Exception ignored) {}
+        return b.build();
+    }
+
+    private static boolean tlsProblem(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) if (t instanceof javax.net.ssl.SSLException) return true;
+        return false;
+    }
+
+    /** Send a request; if the secure connection fails, try once more the simpler way, and name the server if that fails too. */
+    public static <T> HttpResponse<T> exec(HttpRequest r, HttpResponse.BodyHandler<T> h) throws IOException, InterruptedException {
+        try {
+            return CLIENT.send(r, h);
+        } catch (IOException e) {
+            if (!tlsProblem(e)) throw e;
+            try {
+                return FALLBACK.send(r, h);
+            } catch (IOException e2) {
+                if (!tlsProblem(e2)) throw e2;
+                throw new IOException("Could not make a secure connection to " + r.uri().getHost() + " (" + e2.getMessage() + ").\n"
+                        + "Your internet, router or antivirus blocked it. Try another Wi-Fi or mobile hotspot, "
+                        + "or turn off the antivirus \"web shield / HTTPS scanning\" for a moment.", e2);
+            }
+        }
+    }
 
     public record Response(int status, String body) {
         public JsonObject json() {
@@ -84,7 +135,7 @@ public final class Http {
 
     private static Response send(HttpRequest r) throws IOException {
         try {
-            HttpResponse<String> resp = CLIENT.send(r, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> resp = exec(r, HttpResponse.BodyHandlers.ofString());
             return new Response(resp.statusCode(), resp.body());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -94,7 +145,7 @@ public final class Http {
 
     public static byte[] getBytes(String url) throws IOException {
         try {
-            HttpResponse<byte[]> resp = CLIENT.send(req(url).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+            HttpResponse<byte[]> resp = exec(req(url).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
             if (resp.statusCode() / 100 != 2) throw new IOException("HTTP " + resp.statusCode() + " from " + url);
             return resp.body();
         } catch (InterruptedException e) {
@@ -123,7 +174,7 @@ public final class Http {
         IOException last = null;
         for (int attempt = 0; attempt < 3; attempt++) {
             try {
-                HttpResponse<InputStream> resp = CLIENT.send(req(d.url).GET().build(), HttpResponse.BodyHandlers.ofInputStream());
+                HttpResponse<InputStream> resp = exec(req(d.url).GET().build(), HttpResponse.BodyHandlers.ofInputStream());
                 if (resp.statusCode() / 100 != 2) throw new IOException("HTTP " + resp.statusCode() + " downloading " + d.url);
                 try (InputStream in = resp.body()) {
                     Files.copy(in, tmp, StandardCopyOption.REPLACE_EXISTING);
