@@ -160,31 +160,46 @@ label{display:block;color:var(--mute);font-size:13px;font-weight:600;margin-bott
     <!-- PACKS -->
     <section id="packs" class="page hidden">
       <div class="top">
-        <div><h1>Kusai Packs</h1><p>Packs you upload show in the launcher on the <b>Kusai Packs</b> page for every player.</p></div>
+        <div><h1>Kusai Packs</h1><p>Mods, resource packs, data packs, shaders and modpacks you upload show in the launcher on the <b>Kusai Packs</b> page for every player.</p></div>
         <div class="btns"><button class="btn" id="reload" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Refresh</button></div>
       </div>
       <div class="cards">
-        <div class="stat hi"><span>Packs published</span><b id="pCount">…</b><small>players can install these</small></div>
-        <div class="stat"><span>Total size</span><b id="pSize">…</b><small>of all packs</small></div>
-        <div class="stat"><span>Newest pack</span><b id="pNew" style="font-size:14px;line-height:2.6">…</b><small id="pNewDate"> </small></div>
-        <div class="stat"><span>Largest allowed</span><b>95 MB</b><small>per pack (.zip)</small></div>
+        <div class="stat hi"><span>Published</span><b id="pCount">…</b><small>players can install these</small></div>
+        <div class="stat"><span>Total size</span><b id="pSize">…</b><small>of everything</small></div>
+        <div class="stat"><span>Newest</span><b id="pNew" style="font-size:14px;line-height:2.6">…</b><small id="pNewDate"> </small></div>
+        <div class="stat"><span>Largest allowed</span><b>95 MB</b><small>per file</small></div>
       </div>
       <div class="bar">
-        <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8f8f8f" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="pq" placeholder="Search pack name or file…" aria-label="Search packs"></div>
+        <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8f8f8f" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="pq" placeholder="Search name or file…" aria-label="Search"></div>
+        <button class="chip on" data-pf="all" type="button">All</button>
+        <button class="chip" data-pf="mod" type="button">Mods</button>
+        <button class="chip" data-pf="resourcepack" type="button">Resource Packs</button>
+        <button class="chip" data-pf="datapack" type="button">Data Packs</button>
+        <button class="chip" data-pf="shader" type="button">Shaders</button>
+        <button class="chip" data-pf="modpack" type="button">Modpacks</button>
       </div>
       <div class="table"><table>
-        <thead><tr><th>Pack</th><th>File</th><th>Size</th><th>Added</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Name</th><th>Type</th><th>File</th><th>Size</th><th>Added</th><th>Status</th><th></th></tr></thead>
         <tbody id="pRows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
       </table></div>
       <div id="listMsg" class="msg"></div>
 
       <div class="panel">
-        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V7M7 12l5-5 5 5M4 4h16"/></svg>Upload a pack</h2>
-        <p>Choose a Minecraft resource pack (.zip). Players see it in the launcher a few minutes after you upload.</p>
-        <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose a resource pack zip"><b>Choose a .zip</b> or drop it here<br><span id="picked">No file chosen</span></div>
-        <input id="file" type="file" accept=".zip,application/zip" class="hidden">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V7M7 12l5-5 5 5M4 4h16"/></svg>Upload</h2>
+        <p>Mod (.jar), resource pack (.zip), data pack (.zip), shader (.zip) or Modrinth modpack (.mrpack). Players see it in the launcher a few minutes after you upload.</p>
+        <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose a file to upload"><b>Choose a file</b> or drop it here<br><span id="picked">No file chosen</span></div>
+        <input id="file" type="file" accept=".zip,.jar,.mrpack,application/zip,application/java-archive" class="hidden">
+        <label>Type</label>
+        <div class="bar" id="typeRow">
+          <button class="chip" data-ut="mod" type="button">Mod</button>
+          <button class="chip on" data-ut="resourcepack" type="button">Resource Pack</button>
+          <button class="chip" data-ut="datapack" type="button">Data Pack</button>
+          <button class="chip" data-ut="shader" type="button">Shader</button>
+          <button class="chip" data-ut="modpack" type="button">Modpack</button>
+        </div>
+        <div id="mcRow" class="hidden" style="margin-bottom:12px"><label for="mc">Minecraft version this mod is for</label><div class="field"><input id="mc" type="text" maxlength="20" value="1.21.11"></div></div>
         <label for="title">Name players will see</label>
-        <div class="field"><input id="title" type="text" maxlength="60" placeholder="My Pack"><button id="upload" class="btn main" type="button">Upload pack</button></div>
+        <div class="field"><input id="title" type="text" maxlength="60" placeholder="My Pack"><button id="upload" class="btn main" type="button">Upload</button></div>
         <div id="upBar" class="prog hidden"><i></i></div>
         <div id="upMsg" class="msg" role="status"></div>
       </div>
@@ -234,7 +249,7 @@ const API = 'https://api.github.com/repos/' + REPO + '/contents/';
 const PW_HASH = '5a229ce8dfabfa2fef9541946668c7943422e8a0b9c8502e312067a58b2b8f96';
 const MAX = 95 * 1024 * 1024;
 const $ = id => document.getElementById(id);
-let chosen = null, versions = [], vFilter = 'all', packList = [], timer = null;
+let chosen = null, versions = [], vFilter = 'all', packList = [], timer = null, pFilter = 'all';
 
 /* ---------- login ---------- */
 async function sha256(t) {
@@ -371,22 +386,37 @@ async function gh(path, opts = {}) {
 const b64text = s => { const b = new TextEncoder().encode(s); let o = ''; for (const x of b) o += String.fromCharCode(x); return btoa(o); };
 const textb64 = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, '')), c => c.charCodeAt(0)));
 
-async function readIndex() {
-  const f = await gh('packs/packs.json');
-  if (!f) return { sha: null, data: { packs: [] } };
-  let data; try { data = JSON.parse(textb64(f.content)); } catch (_) { data = { packs: [] }; }
-  if (!Array.isArray(data.packs)) data.packs = [];
+const TYPES = { mod: 'Mod', resourcepack: 'Resource Pack', datapack: 'Data Pack', shader: 'Shader', modpack: 'Modpack' };
+const typeOf = p => p.type || (/\.jar$/i.test(p.file) ? 'mod' : /\.mrpack$/i.test(p.file) ? 'modpack' : 'resourcepack');
+
+/** packs/content.json lists everything; packs/packs.json keeps only the resource packs for older launchers. */
+async function readFile(path) {
+  const f = await gh(path);
+  if (!f) return { sha: null, data: null };
+  let data; try { data = JSON.parse(textb64(f.content)); } catch (_) { data = null; }
   return { sha: f.sha, data };
 }
-async function writeIndex(change, message) {
+async function readIndex() {
+  let { sha, data } = await readFile('packs/content.json');
+  if (!data) data = (await readFile('packs/packs.json')).data;   // first time: start from the old list
+  if (!data || !Array.isArray(data.packs)) data = { packs: [] };
+  data.packs.forEach(p => p.type = typeOf(p));
+  return { sha, data };
+}
+async function putJson(path, obj, message) {
   for (let i = 0; i < 3; i++) {
-    const { sha, data } = await readIndex();
-    change(data);
+    const { sha } = await readFile(path);
     try {
-      await gh('packs/packs.json', { method: 'PUT', body: JSON.stringify({ message, content: b64text(JSON.stringify(data, null, 2) + '\n'), ...(sha ? { sha } : {}) }) });
+      await gh(path, { method: 'PUT', body: JSON.stringify({ message, content: b64text(JSON.stringify(obj, null, 2) + '\n'), ...(sha ? { sha } : {}) }) });
       return;
     } catch (e) { if (i === 2 || !/409|does not match/.test(e.message)) throw e; }
   }
+}
+async function writeIndex(change, message) {
+  const { data } = await readIndex();
+  change(data);
+  await putJson('packs/content.json', data, message);
+  await putJson('packs/packs.json', { packs: data.packs.filter(p => p.type === 'resourcepack') }, message);
 }
 
 $('saveTok').onclick = async () => {
@@ -409,8 +439,10 @@ async function load() {
     if (token()) packList = (await readIndex()).data.packs;
     else {
       // without a key, read the public list (may be a few minutes old)
-      const r = await fetch('https://raw.githubusercontent.com/' + REPO + '/main/packs/packs.json?t=' + Date.now());
+      let r = await fetch('https://raw.githubusercontent.com/' + REPO + '/main/packs/content.json?t=' + Date.now());
+      if (!r.ok) r = await fetch('https://raw.githubusercontent.com/' + REPO + '/main/packs/packs.json?t=' + Date.now());
       packList = r.ok ? ((await r.json()).packs || []) : [];
+      packList.forEach(p => p.type = typeOf(p));
       if (!token()) say('listMsg', 'Add your GitHub key in Settings to upload or delete packs.');
     }
   } catch (e) { packList = []; say('listMsg', e.message, true); }
@@ -423,9 +455,13 @@ async function load() {
 }
 function drawPacks() {
   const q = $('pq').value.trim().toLowerCase(), body = $('pRows');
-  const rows = packList.filter(p => ((p.title || '') + ' ' + p.file).toLowerCase().includes(q));
+  const rows = packList.filter(p => (pFilter === 'all' || p.type === pFilter) && ((p.title || '') + ' ' + p.file).toLowerCase().includes(q));
+  document.querySelectorAll('[data-pf]').forEach(c => {
+    const n = c.dataset.pf === 'all' ? packList.length : packList.filter(p => p.type === c.dataset.pf).length;
+    c.textContent = (c.dataset.pf === 'all' ? 'All' : TYPES[c.dataset.pf] + 's') + ' (' + n + ')';
+  });
   body.textContent = '';
-  if (!rows.length) { const tr = el('tr'); const td = el('td', 'empty', packList.length ? 'No pack matches.' : 'No packs yet. Upload one below.'); td.colSpan = 6; tr.append(td); body.append(tr); return; }
+  if (!rows.length) { const tr = el('tr'); const td = el('td', 'empty', packList.length ? 'Nothing here.' : 'Nothing uploaded yet. Upload below.'); td.colSpan = 7; tr.append(td); body.append(tr); return; }
   for (const p of rows) {
     const tr = el('tr');
     const t1 = el('td'); t1.append(el('b', null, p.title || p.file));
@@ -433,11 +469,17 @@ function drawPacks() {
     const t6 = el('td'); const del = el('button', 'icon'); del.type = 'button'; del.title = 'Delete'; del.setAttribute('aria-label', 'Delete ' + (p.title || p.file));
     del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#ff7a7a" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M6 6l1 15h10l1-15M10 3h4"/></svg>';
     del.onclick = () => remove(p, del); t6.append(del);
-    tr.append(t1, el('td', null, p.file), el('td', null, mb(p.size || 0)), el('td', null, p.added || '—'), t5, t6);
+    const tt = el('td'); tt.append(el('span', 'pill', TYPES[p.type] || 'Resource Pack'));
+    tr.append(t1, tt, el('td', null, p.file + (p.mc ? ' · MC ' + p.mc : '')), el('td', null, mb(p.size || 0)), el('td', null, p.added || '—'), t5, t6);
     body.append(tr);
   }
 }
 $('pq').oninput = drawPacks;
+document.querySelectorAll('[data-pf]').forEach(c => c.onclick = () => {
+  pFilter = c.dataset.pf;
+  document.querySelectorAll('[data-pf]').forEach(x => x.classList.toggle('on', x === c));
+  drawPacks();
+});
 $('reload').onclick = load;
 
 async function remove(p, btn) {
@@ -489,14 +531,64 @@ $('nClear').onclick = async () => {
 };
 
 /* ---------- upload ---------- */
-function pick(f) {
+let upType = 'resourcepack', zipInfo = null;
+function setType(t) {
+  upType = t;
+  document.querySelectorAll('[data-ut]').forEach(x => x.classList.toggle('on', x.dataset.ut === t));
+  $('mcRow').classList.toggle('hidden', t !== 'mod');
+}
+document.querySelectorAll('[data-ut]').forEach(c => c.onclick = () => setType(c.dataset.ut));
+
+/** Names of the files inside a zip/jar, and a reader for one of them (for fabric.mod.json). */
+function zipEntries(bytes) {
+  const out = new Map();
+  for (let i = bytes.length - 46; i >= 0; i--) {
+    if (bytes[i] !== 0x50 || bytes[i + 1] !== 0x4B || bytes[i + 2] !== 1 || bytes[i + 3] !== 2) continue;
+    const n = bytes[i + 28] | (bytes[i + 29] << 8);
+    const name = new TextDecoder().decode(bytes.subarray(i + 46, i + 46 + n));
+    const method = bytes[i + 10] | (bytes[i + 11] << 8);
+    const csize = (bytes[i + 20] | (bytes[i + 21] << 8) | (bytes[i + 22] << 16) | (bytes[i + 23] << 24)) >>> 0;
+    const off = (bytes[i + 42] | (bytes[i + 43] << 8) | (bytes[i + 44] << 16) | (bytes[i + 45] << 24)) >>> 0;
+    out.set(name, { method, csize, off });
+  }
+  return out;
+}
+async function readEntry(bytes, e) {
+  const n = bytes[e.off + 26] | (bytes[e.off + 27] << 8), m = bytes[e.off + 28] | (bytes[e.off + 29] << 8);
+  const data = bytes.subarray(e.off + 30 + n + m, e.off + 30 + n + m + e.csize);
+  if (e.method === 0) return new TextDecoder().decode(data);
+  const ds = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return await new Response(ds).text();
+}
+const has = (names, test) => [...names.keys()].some(test);
+
+async function pick(f) {
   if (!f) return;
-  if (!/\.zip$/i.test(f.name)) { say('upMsg', 'Pick a .zip resource pack.', true); return; }
-  if (f.size > MAX) { say('upMsg', 'This pack is ' + mb(f.size) + '. Packs can be up to 95 MB.', true); return; }
+  if (!/\.(zip|jar|mrpack)$/i.test(f.name)) { say('upMsg', 'Pick a .jar (mod), .zip (pack or shader) or .mrpack (modpack).', true); return; }
+  if (f.size > MAX) { say('upMsg', 'This file is ' + mb(f.size) + '. Files can be up to 95 MB.', true); return; }
   chosen = f;
   $('picked').textContent = f.name + ' · ' + mb(f.size);
-  if (!$('title').value) $('title').value = f.name.replace(/\.zip$/i, '');
+  if (!$('title').value) $('title').value = f.name.replace(/\.(zip|jar|mrpack)$/i, '');
   say('upMsg', '');
+  // guess the type from what is inside
+  try {
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    const names = zipEntries(bytes); zipInfo = { bytes, names };
+    if (/\.jar$/i.test(f.name) || names.has('fabric.mod.json')) {
+      setType('mod');
+      const e = names.get('fabric.mod.json');
+      if (e) {
+        const j = JSON.parse(await readEntry(bytes, e));
+        let mc = j.depends && j.depends.minecraft; if (Array.isArray(mc)) mc = mc[0];
+        const v = typeof mc === 'string' && mc.match(/\d+\.\d+(\.\d+)?/);
+        if (v) $('mc').value = v[0];
+        if (j.name && $('title').value === f.name.replace(/\.(zip|jar|mrpack)$/i, '')) $('title').value = j.name;
+      }
+    } else if (/\.mrpack$/i.test(f.name) || names.has('modrinth.index.json')) setType('modpack');
+    else if (has(names, n => n.startsWith('shaders/'))) setType('shader');
+    else if (names.has('pack.mcmeta') && has(names, n => n.startsWith('data/')) && !has(names, n => n.startsWith('assets/'))) setType('datapack');
+    else setType('resourcepack');
+  } catch (_) { zipInfo = null; }
 }
 const drop = $('drop');
 drop.onclick = () => $('file').click();
@@ -506,40 +598,35 @@ drop.ondragover = e => { e.preventDefault(); drop.classList.add('on'); };
 drop.ondragleave = () => drop.classList.remove('on');
 drop.ondrop = e => { e.preventDefault(); drop.classList.remove('on'); pick(e.dataTransfer.files[0]); };
 
-/** A real resource pack has pack.mcmeta at the top of the zip. */
-function hasMcmeta(bytes) {
-  const name = new TextEncoder().encode('pack.mcmeta');
-  for (let i = bytes.length - 46; i >= 0; i--) {
-    if (bytes[i] !== 0x50 || bytes[i + 1] !== 0x4B || bytes[i + 2] !== 1 || bytes[i + 3] !== 2) continue;
-    const n = bytes[i + 28] | (bytes[i + 29] << 8);
-    if (n !== name.length) continue;
-    let ok = true;
-    for (let k = 0; k < n; k++) if (bytes[i + 46 + k] !== name[k]) { ok = false; break; }
-    if (ok) return true;
-  }
-  return false;
-}
 function toB64(buf) {
   const bytes = new Uint8Array(buf); let s = '';
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(s);
 }
 $('upload').onclick = async () => {
-  if (!chosen) { say('upMsg', 'Choose a .zip first.', true); return; }
+  if (!chosen) { say('upMsg', 'Choose a file first.', true); return; }
   const btn = $('upload'); btn.disabled = true; $('upBar').classList.remove('hidden');
   try {
     const buf = await chosen.arrayBuffer();
-    if (!hasMcmeta(new Uint8Array(buf))) throw new Error('"' + chosen.name + '" is not a Minecraft resource pack (there is no pack.mcmeta inside).');
+    const names = zipEntries(new Uint8Array(buf));
+    const bad = what => new Error('"' + chosen.name + '" is not a ' + what + '.');
+    if (upType === 'mod' && (!/\.jar$/i.test(chosen.name) || !names.has('fabric.mod.json'))) throw bad('Fabric mod (.jar with fabric.mod.json)');
+    if (upType === 'modpack' && (!/\.mrpack$/i.test(chosen.name) || !names.has('modrinth.index.json'))) throw bad('Modrinth modpack (.mrpack)');
+    if (upType === 'shader' && !has(names, n => n.startsWith('shaders/'))) throw bad('shader pack (no shaders folder inside)');
+    if (upType === 'resourcepack' && !names.has('pack.mcmeta')) throw bad('resource pack (no pack.mcmeta inside)');
+    if (upType === 'datapack' && !(names.has('pack.mcmeta') && has(names, n => n.startsWith('data/')))) throw bad('data pack (needs pack.mcmeta and a data folder)');
+    if (upType !== 'mod' && upType !== 'modpack' && !/\.zip$/i.test(chosen.name)) throw new Error('This type must be a .zip file.');
     const file = chosen.name.replace(/[^A-Za-z0-9._-]/g, '_');
-    const title = $('title').value.trim() || file.replace(/\.zip$/i, '');
+    const title = $('title').value.trim() || file.replace(/\.(zip|jar|mrpack)$/i, '');
+    const mc = upType === 'mod' ? $('mc').value.trim() : '';
     say('upMsg', 'Uploading ' + file + ' (' + mb(chosen.size) + ')…');
     const old = await gh('packs/' + encodeURIComponent(file));
-    await gh('packs/' + encodeURIComponent(file), { method: 'PUT', body: JSON.stringify({ message: 'Add pack ' + file, content: toB64(buf), ...(old ? { sha: old.sha } : {}) }) });
+    await gh('packs/' + encodeURIComponent(file), { method: 'PUT', body: JSON.stringify({ message: 'Add ' + TYPES[upType] + ' ' + file, content: toB64(buf), ...(old ? { sha: old.sha } : {}) }) });
     await writeIndex(d => {
       d.packs = d.packs.filter(x => x.file !== file);
-      d.packs.unshift({ file, title, size: chosen.size, added: new Date().toISOString().slice(0, 10) });
-    }, 'List pack ' + file);
-    say('upMsg', '✔ Published "' + title + '". Players see it in the launcher within a few minutes.');
+      d.packs.unshift({ file, title, type: upType, ...(mc ? { mc } : {}), size: chosen.size, added: new Date().toISOString().slice(0, 10) });
+    }, 'List ' + TYPES[upType] + ' ' + file);
+    say('upMsg', '✔ Published "' + title + '" (' + TYPES[upType] + '). Players see it in the launcher within a few minutes.');
     chosen = null; $('picked').textContent = 'No file chosen'; $('title').value = ''; $('file').value = '';
     load();
   } catch (e) { say('upMsg', e.message, true); }

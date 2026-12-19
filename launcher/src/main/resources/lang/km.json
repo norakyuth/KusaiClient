@@ -93,7 +93,7 @@
  "Searching ": "កំពុងស្វែងរក ",
  "Installing ": "កំពុងដំឡើង ",
  "✔ Installed ": "✔ បានដំឡើង ",
- "Install failed.": "ដំឡើងមិនបានសម្រេច",
+ "Install failed.": "ដំឡើងមិនបានសម្រេច។",
  "Delete ": "លុប ",
  "by ": "ដោយ ",
  "Nothing found for this version. Try another search or version.": "រកមិនឃើញសម្រាប់កំណែនេះទេ សាកស្វែងរកផ្សេង ឬកំណែផ្សេង",
@@ -179,5 +179,12 @@
  "Later": "ពេលក្រោយ",
  "Download update": "ទាញយកកំណែថ្មី",
  "OK": "យល់ព្រម",
- "Add your own .zip packs from your computer: press Add my pack or drag them here. They are turned on for the next time you play.": "បន្ថែមកញ្ចប់ .zip ផ្ទាល់ខ្លួនពីកុំព្យូទ័រ៖ ចុច បន្ថែមកញ្ចប់ ឬអូសវាមកទីនេះ។ វានឹងបើកនៅពេលអ្នកលេងលើកក្រោយ។"
+ "Add your own .zip packs from your computer: press Add my pack or drag them here. They are turned on for the next time you play.": "បន្ថែមកញ្ចប់ .zip ផ្ទាល់ខ្លួនពីកុំព្យូទ័រ៖ ចុច បន្ថែមកញ្ចប់ ឬអូសវាមកទីនេះ។ វានឹងបើកនៅពេលអ្នកលេងលើកក្រោយ។",
+ "Resource packs and mods made for KusaiClient. Pick one and press Install.": "កញ្ចប់រូបភាព និងម៉ូដដែលបានធ្វើសម្រាប់ KusaiClient។ ជ្រើសរើសមួយ ហើយចុច ដំឡើង។",
+ "No Kusai mods yet.": "មិនទាន់មានម៉ូដ Kusai ទេ។",
+ "mods": "ម៉ូដ",
+ "Mods, resource packs, data packs, shaders and modpacks made for KusaiClient. Pick one and press Install.": "ម៉ូដ កញ្ចប់រូបភាព កញ្ចប់ទិន្នន័យ Shader និងកញ្ចប់ម៉ូដ ដែលបានធ្វើសម្រាប់ KusaiClient។ ជ្រើសរើសមួយ ហើយចុច ដំឡើង។",
+ "Data Packs": "កញ្ចប់ទិន្នន័យ",
+ "Nothing here yet.": "មិនទាន់មានអ្វីនៅទីនេះទេ។",
+ "Select one first.": "សូមជ្រើសរើសមួយជាមុនសិន។"
 }

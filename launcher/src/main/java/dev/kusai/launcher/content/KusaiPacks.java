@@ -26,7 +26,22 @@ public final class KusaiPacks {
     public static final String REPO = "norakyuth/KusaiClient";
 
     /** A pack the owner published. */
-    public record Pack(String fileName, String title, long size, String added, String url) {
+    /** What the owner can publish. (No server plugins.) */
+    public enum Kind {
+        MOD("mod", "Mods"), RESOURCEPACK("resourcepack", "Resource Packs"), DATAPACK("datapack", "Data Packs"),
+        SHADER("shader", "Shaders"), MODPACK("modpack", "Modpacks");
+        public final String id, label;
+        Kind(String id, String label) { this.id = id; this.label = label; }
+        static Kind of(String id, String file) {
+            for (Kind k : values()) if (k.id.equals(id)) return k;
+            String f = file.toLowerCase(Locale.ROOT);
+            return f.endsWith(".jar") ? MOD : f.endsWith(".mrpack") ? MODPACK : RESOURCEPACK;
+        }
+    }
+
+    /** Something the owner published: a mod, resource pack, data pack, shader or modpack. mc = Minecraft version (mods). */
+    public record Pack(String fileName, String title, long size, String added, String url, Kind kind, String mc) {
+        public boolean mod() { return kind == Kind.MOD; }
         @Override public String toString() { return title; }
     }
 
@@ -166,29 +181,82 @@ public final class KusaiPacks {
     /** Where the owner website keeps the packs: the packs/ folder of the KusaiClient GitHub project. */
     public static final String RAW = "https://raw.githubusercontent.com/" + REPO + "/main/packs/";
 
-    /** The packs the owner published (packs/packs.json). Anyone can read this list. */
+    /**
+     * Everything the owner published. packs/content.json lists all kinds; packs/packs.json (read by older
+     * launchers) lists only the resource packs, so it is the backup when content.json isn't there yet.
+     */
     public static List<Pack> published() throws IOException {
-        Http.Response r = Http.get(RAW + "packs.json?t=" + System.currentTimeMillis() / 60000);
+        long t = System.currentTimeMillis() / 60000;
+        Http.Response r = Http.get(RAW + "content.json?t=" + t);
+        if (r.status() == 404) r = Http.get(RAW + "packs.json?t=" + t);
         if (r.status() == 404) return List.of();
         if (!r.ok()) throw new IOException("Could not load Kusai packs (HTTP " + r.status() + ").");
         List<Pack> out = new ArrayList<>();
         for (JsonElement e : Json.arr(r.json(), "packs")) {
             JsonObject o = e.getAsJsonObject();
             String file = Json.str(o, "file", "");
-            if (!file.toLowerCase(Locale.ROOT).endsWith(".zip") || file.contains("/") || file.contains("\\") || file.contains("..")) continue;
+            String low = file.toLowerCase(Locale.ROOT);
+            if (!(low.endsWith(".zip") || low.endsWith(".jar") || low.endsWith(".mrpack"))
+                    || file.contains("/") || file.contains("\\") || file.contains("..")) continue;
+            Kind kind = Kind.of(Json.str(o, "type", ""), file);
             String title = Json.str(o, "title", "");
-            out.add(new Pack(file, title.isBlank() ? file.replaceAll("(?i)\\.zip$", "") : title, Json.num(o, "size", 0),
-                    Json.str(o, "added", ""), RAW + file.replace(" ", "%20")));
+            out.add(new Pack(file, title.isBlank() ? file.replaceAll("(?i)\\.(zip|jar|mrpack)$", "") : title, Json.num(o, "size", 0),
+                    Json.str(o, "added", ""), RAW + file.replace(" ", "%20"), kind, Json.str(o, "mc", "")));
         }
         return out;
     }
 
-    /** Download a Kusai pack into a profile and turn it on. */
-    public static Path install(Pack p, Instance inst) throws IOException {
-        Path target = folder(inst).resolve(p.fileName());
+    /** Where a Kusai download goes in a profile (data packs: the profile's datapacks folder, copied into each world). */
+    public static Path target(Pack p, Instance inst) {
+        String dir = switch (p.kind()) {
+            case MOD -> "mods";
+            case SHADER -> "shaderpacks";
+            case DATAPACK -> "datapacks";
+            case MODPACK -> ".kusai-modpacks";
+            default -> "resourcepacks";
+        };
+        return Dirs.ensure(inst.dir().resolve(dir)).resolve(p.fileName());
+    }
+
+    /** Download and install. Returns a short message for the player; a modpack becomes a new profile. */
+    public static String install(Pack p, Instance inst, Progress progress) throws IOException {
+        if (p.kind() == Kind.MOD) {
+            if (!inst.fabric())
+                throw new IOException("Mods need a Fabric profile. \"" + inst.name + "\" is Vanilla: pick a Fabric profile in \"Install to\".");
+            if (!p.mc().isBlank() && !p.mc().equals(inst.mcVersion))
+                throw new IOException("\"" + p.title() + "\" is made for Minecraft " + p.mc() + ", but \"" + inst.name + "\" is Minecraft " + inst.mcVersion + ".\nPick a " + p.mc() + " profile in \"Install to\".");
+        }
+        Path target = target(p, inst);
         Files.deleteIfExists(target); // the owner may have uploaded a newer copy with the same name
         Http.download(new Http.Download(p.url(), target, null, 0));
-        enable(inst, p.fileName());
-        return target;
+        switch (p.kind()) {
+            case RESOURCEPACK -> { enable(inst, p.fileName()); return "is installed and turned on in " + inst.name; }
+            case MOD -> { return "is installed in " + inst.name; }
+            case SHADER -> {
+                boolean iris = false;
+                try (var s = Files.list(inst.dir().resolve("mods"))) {
+                    iris = s.anyMatch(f -> f.getFileName().toString().toLowerCase(Locale.ROOT).startsWith("iris"));
+                } catch (IOException ignored) {}
+                return "is installed in " + inst.name + (iris ? ". Pick it in Options → Video Settings → Shader Packs."
+                        : ". Shaders need the Iris mod: get it in Mods & Packs → Browse.");
+            }
+            case DATAPACK -> {
+                int worlds = 0;
+                try (var s = Files.list(inst.dir().resolve("saves"))) {
+                    for (Path w : s.filter(Files::isDirectory).toList()) {
+                        Path dp = Files.createDirectories(w.resolve("datapacks")).resolve(p.fileName());
+                        Files.copy(target, dp, StandardCopyOption.REPLACE_EXISTING);
+                        worlds++;
+                    }
+                } catch (IOException ignored) {}
+                return "was added to " + worlds + " world" + (worlds == 1 ? "" : "s") + " in " + inst.name
+                        + ". For a new world: Create World → Data Packs, and drag it in from the datapacks folder.";
+            }
+            case MODPACK -> {
+                Instance created = Modpacks.installMrpack(target, p.title(), progress);
+                return "is installed as a new profile: " + created.name;
+            }
+        }
+        return "is installed";
     }
 }
