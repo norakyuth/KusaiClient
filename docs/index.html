@@ -69,30 +69,33 @@ li::before{content:attr(data-n);position:absolute;left:18px;top:16px;width:30px;
   <p class="alt">All versions and source code: <a href="https://github.com/norakyuth/KusaiClient/releases">github.com/norakyuth/KusaiClient</a></p>
 </main>
 <script>
-fetch('https://api.github.com/repos/norakyuth/KusaiClient/releases/tags/v1.0.8')
-  .then(r => r.ok ? r.json() : null)
-  .then(r => {
-    if (!r || !r.tag_name) return;
-    document.getElementById('ver').textContent = 'Version ' + r.tag_name.replace(/^v/, '');
-    const exe = (r.assets || []).find(a => a.name === 'KusaiClient-Setup.exe');
-    if (exe) document.getElementById('size').textContent = Math.round(exe.size / 1e6) + ' MB';
-    document.getElementById('badge').textContent = r.tag_name;
-    document.getElementById('btnver').textContent = r.tag_name;
-  }).catch(() => {});
-fetch('https://api.github.com/repos/norakyuth/KusaiClient/releases')
+/* Finds the newest KusaiClient on GitHub by itself, so this page never needs editing when the client updates. */
+const verNum = t => t.replace(/^v/, '').split(/[.-]/).map(n => parseInt(n, 10) || 0);
+const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+const updated = r => (r.assets || []).reduce((t, a) => a.updated_at > t ? a.updated_at : t, r.published_at || '');
+fetch('https://api.github.com/repos/norakyuth/KusaiClient/releases?per_page=100', { cache: 'no-store' })
   .then(r => r.ok ? r.json() : null)
   .then(list => {
     if (!Array.isArray(list)) return;
+    const rel = list.filter(r => !r.draft && /^v\d/.test(r.tag_name) && (r.assets || []).some(a => a.name === 'KusaiClient-Setup.exe'))
+      .sort((a, b) => newer(b.tag_name, a.tag_name));
+    if (!rel.length) return;
+    const top = rel[0], exe = top.assets.find(a => a.name === 'KusaiClient-Setup.exe'), jar = top.assets.find(a => a.name === 'KusaiClient.jar');
+    document.getElementById('dl').href = exe.browser_download_url;
+    if (jar) document.querySelector('.meta a').href = jar.browser_download_url;
+    document.getElementById('ver').textContent = 'Version ' + top.tag_name.replace(/^v/, '') + ' · updated ' + new Date(updated(top)).toLocaleDateString();
+    document.getElementById('size').textContent = Math.round(exe.size / 1e6) + ' MB';
+    document.getElementById('badge').textContent = top.tag_name;
+    document.getElementById('btnver').textContent = top.tag_name;
     const box = document.getElementById('vlist'); box.textContent = '';
-    list.filter(r => !r.draft).forEach((r, i) => {
-      const exe = (r.assets || []).find(a => a.name === 'KusaiClient-Setup.exe');
-      if (!exe) return;
+    rel.forEach((r, i) => {
+      const e = r.assets.find(a => a.name === 'KusaiClient-Setup.exe');
       const row = document.createElement('div'); row.className = 'vrow';
       const b = document.createElement('b'); b.textContent = r.tag_name;
       if (i === 0) { const n = document.createElement('i'); n.className = 'new'; n.textContent = 'NEW'; b.append(n); }
       const d = document.createElement('span');
-      d.textContent = new Date(r.published_at).toLocaleDateString() + ' · ' + Math.round(exe.size / 1e6) + ' MB';
-      const a = document.createElement('a'); a.href = exe.browser_download_url; a.textContent = 'Download';
+      d.textContent = new Date(updated(r)).toLocaleDateString() + ' · ' + Math.round(e.size / 1e6) + ' MB';
+      const a = document.createElement('a'); a.href = e.browser_download_url; a.textContent = 'Download';
       row.append(b, d, a); box.append(row);
     });
   }).catch(() => {});

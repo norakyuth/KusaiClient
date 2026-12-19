@@ -150,7 +150,7 @@ label{display:block;color:var(--mute);font-size:13px;font-weight:600;margin-bott
         <button class="chip" data-vf="old" type="button" id="cOld">Older</button>
       </div>
       <div class="table"><table>
-        <thead><tr><th>Version</th><th>Released</th><th>Windows</th><th>Mac / Linux</th><th>Total</th><th>Status</th></tr></thead>
+        <thead><tr><th>Version</th><th>Updated</th><th>Windows</th><th>Mac / Linux</th><th>Total</th><th>Status</th></tr></thead>
         <tbody id="vRows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
       </table></div>
       <div id="statMsg" class="msg bad"></div>
@@ -228,8 +228,7 @@ label{display:block;color:var(--mute);font-size:13px;font-weight:600;margin-bott
 
 <script>
 const REPO = 'norakyuth/KusaiClient';
-const CURRENT = 'v1.0.8';
-const HIDE = [];                         // versions not shown on the download site
+let CURRENT = 'v1.0.8';                 // replaced by the newest version found on GitHub
 const API = 'https://api.github.com/repos/' + REPO + '/contents/';
 const PW_HASH = '5a229ce8dfabfa2fef9541946668c7943422e8a0b9c8502e312067a58b2b8f96';
 const MAX = 95 * 1024 * 1024;
@@ -278,11 +277,16 @@ async function stats() {
   try {
     const r = await fetch('https://api.github.com/repos/' + REPO + '/releases?per_page=100', { cache: 'no-store' });
     if (!r.ok) throw new Error('Could not load download counts (GitHub ' + r.status + ').');
-    const rel = (await r.json()).filter(x => !x.draft && /^v/.test(x.tag_name) && !HIDE.includes(x.tag_name));
+    const vn = t => t.replace(/^v/, '').split(/[.-]/).map(n => parseInt(n, 10) || 0);
+    const cmp = (a, b) => { const x = vn(a), y = vn(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+    const rel = (await r.json()).filter(x => !x.draft && /^v\d/.test(x.tag_name)).sort((a, b) => cmp(b.tag_name, a.tag_name));
+    if (rel.length) CURRENT = rel[0].tag_name;
+    $('nLatest').textContent = CURRENT;
     versions = rel.map(x => {
       const count = re => x.assets.filter(a => re.test(a.name)).reduce((t, a) => t + a.download_count, 0);
       const exe = count(/\.(exe|msi|zip)$/i), jar = count(/\.jar$/i);
-      return { tag: x.tag_name, date: x.published_at || x.created_at, exe, jar, total: exe + jar };
+      const date = x.assets.reduce((t, a) => a.updated_at > t ? a.updated_at : t, x.published_at || x.created_at);
+      return { tag: x.tag_name, date, exe, jar, total: exe + jar };
     });
     const sum = k => versions.reduce((t, v) => t + v[k], 0);
     $('sTotal').textContent = num(sum('total'));
