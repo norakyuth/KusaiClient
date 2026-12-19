@@ -30,8 +30,9 @@ public class PacksPanel extends JPanel {
     public PacksPanel(MainFrame frame) {
         super(new BorderLayout());
         this.frame = frame;
-        JPanel page = Ui.page("Resource Packs", "Add your own resource packs from your computer. Drag .zip files here or press Add my pack.");
-        add(page);
+        // Shown as the "Resource Packs" tab inside Mods & Packs.
+        setOpaque(false);
+        setBorder(new EmptyBorder(12, 0, 0, 0));
 
         JPanel body = new JPanel(new BorderLayout(0, 12));
         body.setOpaque(false);
@@ -47,7 +48,7 @@ public class PacksPanel extends JPanel {
         body.add(top, BorderLayout.NORTH);
 
         body.add(mineCard(), BorderLayout.CENTER);
-        page.add(body, BorderLayout.CENTER);
+        add(body, BorderLayout.CENTER);
 
         // Drop .zip files or pack folders anywhere on the page.
         setTransferHandler(new TransferHandler() {
@@ -72,7 +73,7 @@ public class PacksPanel extends JPanel {
         JPanel head = new JPanel(new GridLayout(0, 1, 0, 2));
         head.setOpaque(false);
         head.add(Ui.heading("My packs"));
-        head.add(Ui.muted("Your own .zip packs. Packs you add are turned on for the next time you play."));
+        head.add(Ui.muted("Add your own .zip packs from your computer: press Add my pack or drag them here. They are turned on for the next time you play."));
         card.add(head, BorderLayout.NORTH);
 
         mineList.setCellRenderer((list, p, i, sel, focus) -> row(icons.get(p), name(p),

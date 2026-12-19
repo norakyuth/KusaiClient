@@ -48,7 +48,7 @@ public class ContentPanel extends JPanel {
     public ContentPanel(MainFrame frame) {
         super(new BorderLayout());
         this.frame = frame;
-        JPanel page = Ui.page("Mods & Packs", "Search Modrinth or CurseForge and install mods, resource packs, shaders and modpacks in one click.");
+        JPanel page = Ui.page("Mods & Packs", "Search Modrinth or CurseForge and install mods, resource packs, shaders and modpacks in one click, or add your own resource packs.");
         add(page);
 
         JTabbedPane tabs = new JTabbedPane();
@@ -60,7 +60,12 @@ public class ContentPanel extends JPanel {
         browse.add(view, "view");
         tabs.addTab(Ui.tr("Browse"), browse);
         tabs.addTab(Ui.tr("Installed"), installedTab());
-        tabs.addChangeListener(e -> { if (tabs.getSelectedIndex() == 1) loadInstalled(); });
+        PacksPanel myPacks = new PacksPanel(frame);
+        tabs.addTab(Ui.tr("Resource Packs"), myPacks);
+        tabs.addChangeListener(e -> {
+            if (tabs.getSelectedIndex() == 1) loadInstalled();
+            if (tabs.getSelectedIndex() == 2) myPacks.refresh();
+        });
         page.add(tabs, BorderLayout.CENTER);
     }
 

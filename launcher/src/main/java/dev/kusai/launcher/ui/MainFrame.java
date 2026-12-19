@@ -17,7 +17,6 @@ public class MainFrame extends JFrame {
     final PlayPanel play;
     final ProfilesPanel profiles;
     final ContentPanel contentPanel;
-    final PacksPanel packs;
     final KusaiPacksPanel kusaiPacks;
     final CosmeticsPanel cosmetics;
     final AccountsPanel accounts;
@@ -35,7 +34,6 @@ public class MainFrame extends JFrame {
         play = new PlayPanel(this);
         profiles = new ProfilesPanel(this);
         contentPanel = new ContentPanel(this);
-        packs = new PacksPanel(this);
         kusaiPacks = new KusaiPacksPanel(this);
         cosmetics = new CosmeticsPanel(this);
         accounts = new AccountsPanel(this);
@@ -76,7 +74,6 @@ public class MainFrame extends JFrame {
         addPage(side, "content", "Mods & Packs", "content", contentPanel);
         addPage(side, "cosmetics", "Capes & Skins", "cosmetics", cosmetics);
         addPage(side, "servers", "My Servers", "servers", servers);
-        addPage(side, "packs", "Resource Packs", "packs", packs);
         addPage(side, "kusaipacks", "Kusai Packs", "kusaipacks", kusaiPacks);
         side.add(Box.createVerticalGlue());
         addPage(side, "accounts", "Accounts", "accounts", accounts);
@@ -145,7 +142,6 @@ public class MainFrame extends JFrame {
             case "play" -> play.refresh();
             case "versions" -> profiles.refresh();
             case "content" -> contentPanel.refresh();
-            case "packs" -> packs.refresh();
             case "kusaipacks" -> kusaiPacks.refresh();
             case "cosmetics" -> cosmetics.refresh();
             case "accounts" -> accounts.refresh();
