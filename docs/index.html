@@ -81,7 +81,8 @@ fetch('https://raw.githubusercontent.com/norakyuth/KusaiClient/main/news/release
   .catch(() => fetch('https://api.github.com/repos/norakyuth/KusaiClient/releases?per_page=100').then(r => r.ok ? r.json() : null))
   .then(list => {
     if (!Array.isArray(list)) return;
-    const rel = list.filter(r => !r.draft && /^v\d/.test(r.tag_name) && (r.assets || []).some(a => a.name === 'KusaiClient-Setup.exe'))
+    const HIDDEN = ['v1.0.7', 'v1.0.0']; // old versions the owner removed from this page
+    const rel = list.filter(r => !r.draft && !HIDDEN.includes(r.tag_name) && /^v\d/.test(r.tag_name) && (r.assets || []).some(a => a.name === 'KusaiClient-Setup.exe'))
       .sort((a, b) => newer(b.tag_name, a.tag_name));
     if (!rel.length) return;
     const top = rel[0], exe = top.assets.find(a => a.name === 'KusaiClient-Setup.exe'), jar = top.assets.find(a => a.name === 'KusaiClient.jar');
