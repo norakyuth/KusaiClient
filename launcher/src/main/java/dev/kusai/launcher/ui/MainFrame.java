@@ -72,9 +72,9 @@ public class MainFrame extends JFrame {
         addPage(side, "play", "Play", "play", play);
         addPage(side, "versions", "Versions", "versions", profiles);
         addPage(side, "content", "Mods & Packs", "content", contentPanel);
-        addPage(side, "packs", "Resource Packs", "packs", packs);
         addPage(side, "cosmetics", "Capes & Skins", "cosmetics", cosmetics);
         addPage(side, "servers", "My Servers", "servers", servers);
+        addPage(side, "packs", "Resource Packs", "packs", packs);
         side.add(Box.createVerticalGlue());
         addPage(side, "accounts", "Accounts", "accounts", accounts);
         addPage(side, "settings", "Settings", "settings", settings);
