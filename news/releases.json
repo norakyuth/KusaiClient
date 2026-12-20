@@ -8,7 +8,7 @@
     {
      "name": "KusaiClient-Setup.exe",
      "size": 34924000,
-     "downloads": 5,
+     "downloads": 6,
      "url": "https://github.com/norakyuth/KusaiClient/releases/download/v1.0.8/KusaiClient-Setup.exe",
      "updated": "2026-12-19T08:53:23Z"
     },
@@ -22,5 +22,5 @@
    ]
   }
  ],
- "generated": "2026-12-19T18:55:11Z"
+ "generated": "2026-12-20T06:33:28Z"
 }
