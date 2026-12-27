@@ -17,7 +17,7 @@ public final class CapeLibrary {
     /** Draws one moment of an animated cape; t goes from 0 to 1 and loops. */
     public interface AnimPainter { void paint(Graphics2D g, int w, int h, double t); }
     /** anim is null for a still cape. Animated capes have frames pictures shown frameMs apart. */
-    public record Cape(String id, String name, Color edge, Painter painter, AnimPainter anim, int frames, int frameMs) {
+    public record Cape(String id, String name, Color edge, Painter painter, AnimPainter anim, int frames, int frameMs, int scale) {
         public boolean animated() { return anim != null; }
     }
     /** Animated capes are drawn bigger (64x32 layout * 8) so the logo stays sharp. */
@@ -26,6 +26,8 @@ public final class CapeLibrary {
     public static final Map<String, Cape> CAPES = new LinkedHashMap<>();
 
     static {
+        addAnimated("kusai_storm", "Kusai Storm ⚡", new Color(0x0A0A0A), 40, 50, 12,
+                (g, w, h, t) -> StormCape.paint(g, w, h, t, StormCape.WHITE));
         addAnimated("kusai_aura", "Kusai Aura ⚡", new Color(0x101010), 40, 50, CapeLibrary::kusaiAura);
         add("kusai", "Kusai", new Color(0x3B1F7A), (g, w, h) -> {
             g.setPaint(new GradientPaint(0, 0, new Color(0x2A1066), 0, h, new Color(0x0B6E78)));
@@ -136,11 +138,15 @@ public final class CapeLibrary {
     }
 
     private static void add(String id, String name, Color edge, Painter p) {
-        CAPES.put(id, new Cape(id, name, edge, p, null, 0, 0));
+        CAPES.put(id, new Cape(id, name, edge, p, null, 0, 0, S));
     }
 
     private static void addAnimated(String id, String name, Color edge, int frames, int ms, AnimPainter a) {
-        CAPES.put(id, new Cape(id, name, edge, (g, w, h) -> a.paint(g, w, h, 0.3), a, frames, ms));
+        addAnimated(id, name, edge, frames, ms, ANIM_S, a);
+    }
+
+    private static void addAnimated(String id, String name, Color edge, int frames, int ms, int scale, AnimPainter a) {
+        CAPES.put(id, new Cape(id, name, edge, (g, w, h) -> a.paint(g, w, h, 0.3), a, frames, ms, scale));
     }
 
     // ---------------------------------------------------------------- Kusai Aura (animated)
@@ -402,7 +408,7 @@ public final class CapeLibrary {
     public static BufferedImage[] frames(Cape cape) {
         return FRAMES.computeIfAbsent(cape.id(), k -> {
             BufferedImage[] out = new BufferedImage[cape.frames()];
-            for (int i = 0; i < out.length; i++) out[i] = frame(cape, ANIM_S, i / (double) out.length);
+            for (int i = 0; i < out.length; i++) out[i] = frame(cape, cape.scale(), i / (double) out.length);
             return out;
         });
     }
