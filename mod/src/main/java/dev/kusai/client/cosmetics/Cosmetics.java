@@ -104,17 +104,6 @@ public final class Cosmetics {
         return f[(int) ((System.currentTimeMillis() / capeFrameMs) % f.length)];
     }
 
-    private static AssetInfo.TextureAsset normalElytra;
-
-    /** Minecraft's own elytra picture (Minecraft would otherwise put the cape on the elytra too). */
-    private static AssetInfo.TextureAsset normalElytra() {
-        if (normalElytra == null) {
-            Identifier id = Identifier.ofVanilla("textures/entity/equipment/wings/elytra.png");
-            normalElytra = new AssetInfo.TextureAssetInfo(id, id);
-        }
-        return normalElytra;
-    }
-
     public static SkinTextures apply(SkinTextures base) {
         if (base == null) return null;
         boolean useCape = KusaiClient.config.showCape && cape != null;
@@ -127,7 +116,7 @@ public final class Cosmetics {
         return new SkinTextures(
                 useSkin ? skin : useDefault ? defaultSkin : base.body(),
                 useCape ? currentCape() : base.cape(),
-                useCape ? normalElytra() : base.elytra(), // the elytra keeps its normal look: the cape is for the cape only
+                useCape ? currentCape() : base.elytra(),
                 useSkin && skinModel != null ? skinModel : useDefault ? PlayerSkinType.WIDE : base.model(),
                 base.secure());
     }
