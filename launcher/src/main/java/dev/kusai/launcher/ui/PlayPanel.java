@@ -219,6 +219,7 @@ public class PlayPanel extends JPanel {
         playButton.setText(Ui.tr("LAUNCHING…"));
         log.setText(Ui.tr(""));
         Progress p = progress();
+        long started = System.currentTimeMillis();
         Ui.async(this, () -> GameLauncher.launch(inst, acc, p), proc -> {
             game = proc;
             Aura.setPaused(true); // no launcher animation while you play: all power goes to the game
@@ -236,11 +237,52 @@ public class PlayPanel extends JPanel {
                     bar.setValue(0);
                     frame.setState(Frame.NORMAL);
                     Aura.setPaused(false);
+                    if (code != 0) explainCrash(inst, started);
                 });
             }).start();
         }, () -> {
             launchFailed();
             status.setText(Ui.tr("Launch failed."));
+        });
+    }
+
+    /** Tells the player why Minecraft closed, and offers to turn off the mod that caused it. */
+    private void explainCrash(Instance inst, long started) {
+        String output = log.getText();
+        Ui.async(this, () -> java.util.Optional.ofNullable(dev.kusai.launcher.game.CrashCheck.explain(inst.dir(), started, output)), found -> {
+            if (found.isEmpty()) return;
+            var r = found.get();
+            java.util.List<String> options = new java.util.ArrayList<>();
+            String off = r.modFile() != null ? Ui.tr("Turn off this mod") : null;
+            String open = r.report() != null ? Ui.tr("Open crash report") : null;
+            if (off != null) options.add(off);
+            if (open != null) options.add(open);
+            options.add(Ui.tr("Open mods folder"));
+            options.add(Ui.tr("Close"));
+            JTextArea msg = new JTextArea(Ui.tr(r.message()));
+            msg.setEditable(false);
+            msg.setLineWrap(true);
+            msg.setWrapStyleWord(true);
+            msg.setOpaque(false);
+            msg.setColumns(42);
+            int pick = JOptionPane.showOptionDialog(frame, msg, Ui.tr("Minecraft closed because of a problem"),
+                    JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, options.toArray(), options.get(0));
+            String chosen = pick >= 0 ? options.get(pick) : null;
+            try {
+                if (chosen == null) return;
+                if (chosen.equals(off)) {
+                    dev.kusai.launcher.game.CrashCheck.disable(r.modFile());
+                    inst.autoMods.values().remove(r.modName());
+                    Settings.get().save();
+                    status.setText(Ui.tr("Turned off ") + r.modName() + Ui.tr(". Press PLAY to try again."));
+                } else if (chosen.equals(open)) {
+                    Ui.open(r.report().toFile());
+                } else if (chosen.equals(Ui.tr("Open mods folder"))) {
+                    Ui.open(java.nio.file.Files.createDirectories(inst.dir().resolve("mods")).toFile());
+                }
+            } catch (Exception e) {
+                Ui.error(this, e);
+            }
         });
     }
 

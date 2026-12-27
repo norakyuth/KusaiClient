@@ -186,5 +186,12 @@
  "Mods, resource packs, data packs, shaders and modpacks made for KusaiClient. Pick one and press Install.": "ម៉ូដ កញ្ចប់រូបភាព កញ្ចប់ទិន្នន័យ Shader និងកញ្ចប់ម៉ូដ ដែលបានធ្វើសម្រាប់ KusaiClient។ ជ្រើសរើសមួយ ហើយចុច ដំឡើង។",
  "Data Packs": "កញ្ចប់ទិន្នន័យ",
  "Nothing here yet.": "មិនទាន់មានអ្វីនៅទីនេះទេ។",
- "Select one first.": "សូមជ្រើសរើសមួយជាមុនសិន។"
+ "Select one first.": "សូមជ្រើសរើសមួយជាមុនសិន។",
+ "Minecraft closed because of a problem": "Minecraft បានបិទដោយសារមានបញ្ហា",
+ "Turn off this mod": "បិទ mod នេះ",
+ "Open crash report": "បើករបាយការណ៍គាំង",
+ "Open mods folder": "បើកថត mods",
+ "Close": "បិទ",
+ "Turned off ": "បានបិទ ",
+ ". Press PLAY to try again.": "។ ចុច PLAY ដើម្បីសាកម្តងទៀត។"
 }

@@ -167,6 +167,12 @@ public final class Avatar {
             case BLOCK -> off = "shield";
             default -> {}
         }
+        // These mods look up the holder in the world to draw held items; the menu player isn't in a world,
+        // so items in its hands would crash the game. Show empty hands instead.
+        if (HAND_ITEM_BREAKERS.stream().anyMatch(net.fabricmc.loader.api.FabricLoader.getInstance()::isModLoaded)) {
+            main = "";
+            off = "";
+        }
         if (main.equals(mainId) && off.equals(offId) && cfg.avatarArmor.equals(armorId) && anim == animForItems && state.entityType != null) return;
         mainId = main;
         offId = off;
@@ -214,6 +220,8 @@ public final class Avatar {
             state.equippedFeetStack = stack(a + "_boots");
         }
     }
+
+    private static final java.util.List<String> HAND_ITEM_BREAKERS = java.util.List.of("shieldstatus");
 
     public static ItemStack stack(String id) {
         if (id == null || id.isEmpty()) return ItemStack.EMPTY;
