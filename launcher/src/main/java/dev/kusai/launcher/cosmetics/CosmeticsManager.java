@@ -20,6 +20,8 @@ public final class CosmeticsManager {
     public static void applyTo(Instance inst, Account acc) throws IOException {
         Path dir = Dirs.ensure(inst.dir().resolve("kusai"));
         Path cape = dir.resolve("cape.png");
+        Path anim = dir.resolve("cape_anim.txt"); // "frames milliseconds" when cape.png is an animation strip
+        Files.deleteIfExists(anim);
         String sel = Settings.get().selectedCape;
         if (sel == null || sel.equals("none")) {
             Files.deleteIfExists(cape);
@@ -29,7 +31,10 @@ public final class CosmeticsManager {
             else Files.deleteIfExists(cape);
         } else {
             CapeLibrary.Cape c = CapeLibrary.CAPES.get(sel);
-            if (c != null) ImageIO.write(CapeLibrary.texture(c), "png", cape.toFile());
+            if (c != null && c.animated()) {
+                ImageIO.write(CapeLibrary.strip(c), "png", cape.toFile());
+                Files.writeString(anim, c.frames() + " " + c.frameMs());
+            } else if (c != null) ImageIO.write(CapeLibrary.texture(c), "png", cape.toFile());
             else Files.deleteIfExists(cape);
         }
 
@@ -79,6 +84,15 @@ public final class CosmeticsManager {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /** Frames of the chosen cape when it is animated, else null. */
+    public record CapeAnim(BufferedImage[] frames, int frameMs) {}
+
+    public static CapeAnim selectedCapeAnim() {
+        String sel = Settings.get().selectedCape;
+        CapeLibrary.Cape c = sel == null ? null : CapeLibrary.CAPES.get(sel);
+        return c != null && c.animated() ? new CapeAnim(CapeLibrary.frames(c), c.frameMs()) : null;
     }
 
     private static BufferedImage defaultSkin;

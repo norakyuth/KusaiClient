@@ -19,6 +19,9 @@ import java.nio.file.Path;
  */
 public final class Cosmetics {
     private static AssetInfo.TextureAsset cape;
+    /** Frames of an animated cape (cape.png is then a strip of frames, cape_anim.txt says "frames ms"). */
+    private static AssetInfo.TextureAsset[] capeFrames;
+    private static int capeFrameMs = 50;
     private static AssetInfo.TextureAsset skin;
     private static PlayerSkinType skinModel;
     /** KusaiClient's own default avatar skin, for players who have no skin of their own. */
@@ -32,7 +35,8 @@ public final class Cosmetics {
 
     public static void load(MinecraftClient client) {
         Path d = dir();
-        cape = register(client, d.resolve("cape.png"), KusaiClient.id("cosmetics/cape"));
+        capeFrames = loadAnimatedCape(client, d);
+        cape = capeFrames != null ? capeFrames[0] : register(client, d.resolve("cape.png"), KusaiClient.id("cosmetics/cape"));
         skin = register(client, d.resolve("skin.png"), KusaiClient.id("cosmetics/skin"));
         skinModel = null;
         if (defaultSkin == null) {
@@ -67,6 +71,39 @@ public final class Cosmetics {
         }
     }
 
+    private static AssetInfo.TextureAsset[] loadAnimatedCape(MinecraftClient client, Path d) {
+        Path info = d.resolve("cape_anim.txt"), file = d.resolve("cape.png");
+        if (!Files.isRegularFile(info) || !Files.isRegularFile(file)) return null;
+        try (InputStream in = Files.newInputStream(file)) {
+            String[] parts = Files.readString(info).trim().split("\\s+");
+            int n = Integer.parseInt(parts[0]);
+            capeFrameMs = parts.length > 1 ? Math.max(16, Integer.parseInt(parts[1])) : 50;
+            NativeImage strip = NativeImage.read(in);
+            int w = strip.getWidth(), fh = strip.getHeight() / n;
+            if (n < 1 || fh < 1) { strip.close(); return null; }
+            AssetInfo.TextureAsset[] out = new AssetInfo.TextureAsset[n];
+            for (int i = 0; i < n; i++) {
+                NativeImage f = new NativeImage(w, fh, true);
+                for (int y = 0; y < fh; y++) for (int x = 0; x < w; x++) f.setColorArgb(x, y, strip.getColorArgb(x, i * fh + y));
+                Identifier id = KusaiClient.id("cosmetics/cape_" + i);
+                client.getTextureManager().registerTexture(id, new NativeImageBackedTexture(id::toString, f));
+                out[i] = new AssetInfo.TextureAssetInfo(id, id);
+            }
+            strip.close();
+            return out;
+        } catch (Exception e) {
+            KusaiClient.LOG.warn("Could not load the animated cape", e);
+            return null;
+        }
+    }
+
+    /** The cape picture to show right now (the current frame of an animated cape). */
+    private static AssetInfo.TextureAsset currentCape() {
+        AssetInfo.TextureAsset[] f = capeFrames;
+        if (f == null) return cape;
+        return f[(int) ((System.currentTimeMillis() / capeFrameMs) % f.length)];
+    }
+
     public static SkinTextures apply(SkinTextures base) {
         if (base == null) return null;
         boolean useCape = KusaiClient.config.showCape && cape != null;
@@ -78,8 +115,8 @@ public final class Cosmetics {
         if (!useCape && !useSkin && !useDefault) return base;
         return new SkinTextures(
                 useSkin ? skin : useDefault ? defaultSkin : base.body(),
-                useCape ? cape : base.cape(),
-                useCape ? cape : base.elytra(),
+                useCape ? currentCape() : base.cape(),
+                useCape ? currentCape() : base.elytra(),
                 useSkin && skinModel != null ? skinModel : useDefault ? PlayerSkinType.WIDE : base.model(),
                 base.secure());
     }

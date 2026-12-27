@@ -73,6 +73,17 @@ public class AvatarView extends JComponent {
     public void setAnim(Anim a) { anim = a == null ? Anim.IDLE : a; }
     public Anim anim() { return anim; }
 
+    private BufferedImage[] capeFrames;
+    private int capeFrameMs;
+
+    /** Makes the cape play these frames (an animated cape); null for a still cape. Call after setLook. */
+    public void setCapeAnimation(dev.kusai.launcher.cosmetics.CosmeticsManager.CapeAnim a) {
+        if (a == null) { capeFrames = null; return; }
+        capeFrames = new BufferedImage[a.frames().length];
+        for (int i = 0; i < capeFrames.length; i++) capeFrames[i] = argb(a.frames()[i]);
+        capeFrameMs = Math.max(16, a.frameMs());
+    }
+
     /** Skin may be null (then the plain black-and-white default is used). Cape may be null. */
     public void setLook(BufferedImage skin, boolean slim, BufferedImage cape) {
         this.skin = argb(skin == null ? dev.kusai.launcher.cosmetics.CosmeticsManager.defaultSkin() : skin);
@@ -384,6 +395,7 @@ public class AvatarView extends JComponent {
         int aw = slim ? 3 : 4;
 
         // cape first so it sorts behind
+        if (capeFrames != null) cape = capeFrames[(int) ((System.currentTimeMillis() / capeFrameMs) % capeFrames.length)];
         if (cape != null) {
             double ck = cape.getWidth() / 64.0;
             Rot cr = new Rot();

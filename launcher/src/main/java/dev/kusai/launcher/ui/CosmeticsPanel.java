@@ -145,19 +145,33 @@ public class CosmeticsPanel extends JPanel {
         Ui.async(this, () -> {
             BufferedImage av = CosmeticsManager.avatar(a, 96);
             BufferedImage sk = a == null ? null : CosmeticsManager.skinImage(a);
-            return new BufferedImage[]{av, sk, CosmeticsManager.selectedCapeImage()};
-        }, imgs -> {
-            avatarPreview.setIcon(new ImageIcon(imgs[0]));
-            skinPreview.setLook(imgs[1], a != null && "slim".equals(a.skinModel), imgs[2]);
+            return new Object[]{av, sk, CosmeticsManager.selectedCapeImage(), CosmeticsManager.selectedCapeAnim()};
+        }, o -> {
+            avatarPreview.setIcon(new ImageIcon((BufferedImage) o[0]));
+            skinPreview.setLook((BufferedImage) o[1], a != null && "slim".equals(a.skinModel), (BufferedImage) o[2]);
+            skinPreview.setCapeAnimation((CosmeticsManager.CapeAnim) o[3]);
         });
     }
 
+    private final java.util.List<Timer> tileTimers = new java.util.ArrayList<>();
+
     private void buildCapes() {
+        tileTimers.forEach(Timer::stop);
+        tileTimers.clear();
         capeGrid.removeAll();
         String sel = Settings.get().selectedCape;
         capeGrid.add(tile("none", "No cape", null, "none".equals(sel)));
         for (CapeLibrary.Cape c : CapeLibrary.CAPES.values()) {
-            capeGrid.add(tile(c.id(), c.name(), CapeLibrary.preview(c, 60), c.id().equals(sel)));
+            JComponent tile = tile(c.id(), c.name(), CapeLibrary.preview(c, 60), c.id().equals(sel));
+            if (c.animated() && tile instanceof AbstractButton b) { // play the animation in the tile
+                BufferedImage[] f = new BufferedImage[c.frames()];
+                for (int i = 0; i < f.length; i++) f[i] = CapeLibrary.preview(c, 60, i / (double) f.length);
+                int[] k = {0};
+                Timer tm = new Timer(c.frameMs(), e -> { if (b.isShowing()) b.setIcon(new ImageIcon(f[k[0]++ % f.length])); });
+                tm.start();
+                tileTimers.add(tm);
+            }
+            capeGrid.add(tile);
         }
         if (Files.isDirectory(Dirs.capes())) {
             try (Stream<Path> s = Files.list(Dirs.capes())) {

@@ -189,8 +189,11 @@ public class PlayPanel extends JPanel {
         Account a = (Account) accountBox.getSelectedItem();
         Ui.async(this, () -> CosmeticsManager.avatar(a, 48), img -> avatar.setIcon(new ImageIcon(img)));
         avatar3d.setAnim(AvatarView.Anim.of(Settings.get().avatarAnim));
-        Ui.async(this, () -> new java.awt.image.BufferedImage[]{a == null ? null : CosmeticsManager.skinImage(a), CosmeticsManager.selectedCapeImage()},
-                imgs -> avatar3d.setLook(imgs[0], a != null && "slim".equals(a.skinModel), imgs[1]));
+        Ui.async(this, () -> new Object[]{a == null ? null : CosmeticsManager.skinImage(a), CosmeticsManager.selectedCapeImage(), CosmeticsManager.selectedCapeAnim()},
+                o -> {
+                    avatar3d.setLook((java.awt.image.BufferedImage) o[0], a != null && "slim".equals(a.skinModel), (java.awt.image.BufferedImage) o[1]);
+                    avatar3d.setCapeAnimation((CosmeticsManager.CapeAnim) o[2]);
+                });
     }
 
     private void updateInfo() {

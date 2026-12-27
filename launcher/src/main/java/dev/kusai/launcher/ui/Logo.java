@@ -9,15 +9,22 @@ public final class Logo {
     private Logo() {}
 
     public static BufferedImage image(int size) {
+        return image(size, true);
+    }
+
+    /** tile=false draws only the K and the bolt, on a see-through background (for the animated cape). */
+    public static BufferedImage image(int size, boolean tile) {
         BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = img.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         int arc = Math.max(4, size / 4);
-        g.setPaint(new GradientPaint(0, 0, new Color(0x2A2A2A), 0, size, new Color(0x050505)));
-        g.fillRoundRect(0, 0, size, size, arc, arc);
-        g.setColor(new Color(255, 255, 255, 70));
-        g.setStroke(new BasicStroke(Math.max(1f, size / 40f)));
-        g.drawRoundRect(0, 0, size - 1, size - 1, arc, arc);
+        if (tile) {
+            g.setPaint(new GradientPaint(0, 0, new Color(0x2A2A2A), 0, size, new Color(0x050505)));
+            g.fillRoundRect(0, 0, size, size, arc, arc);
+            g.setColor(new Color(255, 255, 255, 70));
+            g.setStroke(new BasicStroke(Math.max(1f, size / 40f)));
+            g.drawRoundRect(0, 0, size - 1, size - 1, arc, arc);
+        }
 
         // lightning bolt behind the K
         Path2D bolt = new Path2D.Float();
