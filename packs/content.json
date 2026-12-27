@@ -1,6 +1,13 @@
 {
   "packs": [
     {
+      "file": "Kusai-Lightning-Aura_-_Copy.zip",
+      "title": "Kusai-Lightning-Aura",
+      "type": "resourcepack",
+      "size": 652728,
+      "added": "2026-12-27"
+    },
+    {
       "file": "Kusai-Dark-Lightning_-_Copy.zip",
       "title": "Kusai-Dark-Lightning - Copy",
       "type": "resourcepack",
