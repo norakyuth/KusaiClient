@@ -275,6 +275,8 @@ public final class CapeLibrary {
             g.fillRect((int) x, (int) y, size, size);
         }
 
+        if (noLogo()) return; // elytra wings: one is a mirror image, so letters would come out backwards
+
         // the K logo, floating gently, with a dark outline glow so it stands out
         int size = (int) (w * 0.86);
         BufferedImage logo = LOGOS.computeIfAbsent(size, k -> dev.kusai.launcher.ui.Logo.image(k, false));
@@ -402,6 +404,11 @@ public final class CapeLibrary {
         return cape.animated() ? frames(cape)[0] : frame(cape, S, -1);
     }
 
+    private static final ThreadLocal<Boolean> NO_LOGO = ThreadLocal.withInitial(() -> false);
+
+    /** True while painting the elytra wings: designs should leave out letters and logos. */
+    static boolean noLogo() { return NO_LOGO.get(); }
+
     private static final Map<String, BufferedImage[]> FRAMES = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Every frame of an animated cape, as full cape textures. */
@@ -437,7 +444,16 @@ public final class CapeLibrary {
         g.fillRect(s, 0, 20 * s, s);                  // top + bottom
         g.fillRect(0, s, s, 16 * s);                  // left side
         g.fillRect(11 * s, s, s, 16 * s);             // right side
-        panel(g, cape, s, t, 22, 0, 24, 22);          // elytra wings
+        // elytra: each wing is a 10x20 box at (22,0). One wing is drawn mirrored, so the
+        // wings get the design without the logo (lightning, aura, fire look right either way).
+        NO_LOGO.set(true);
+        try {
+            panel(g, cape, s, t, 22, 0, 24, 22);      // sides and edges
+            panel(g, cape, s, t, 24, 2, 10, 20);      // wing, one face
+            panel(g, cape, s, t, 36, 2, 10, 20);      // wing, other face
+        } finally {
+            NO_LOGO.set(false);
+        }
         g.dispose();
         return img;
     }

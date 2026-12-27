@@ -39,7 +39,7 @@ final class StormCape {
         fire(g, w, h, u, t, ph, pal);
         groundArcs(g, w, h, u, frame, ph, pal);
         sparks(g, w, h, cx, cy, u, t, ph, strike, pal);
-        theK(g, cx, cy, u, ph, strike, frame, pal);
+        if (!CapeLibrary.noLogo()) theK(g, cx, cy, u, ph, strike, frame, pal);
         g.dispose();
 
         BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
