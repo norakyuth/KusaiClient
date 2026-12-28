@@ -1,5 +1,14 @@
 {
-  "capes": [],
+  "capes": [
+    {
+      "file": "Shadow-Grin-cape-my7alzb4.gif",
+      "name": "Terk_Soup cape",
+      "animated": true,
+      "layout": false,
+      "size": 1711922,
+      "added": "2026-12-28"
+    }
+  ],
   "hidden": [
     "ember",
     "kusai",
