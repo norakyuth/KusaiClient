@@ -1,6 +1,14 @@
 {
   "capes": [
     {
+      "file": "Phoenix-Blaze-my7bhr9c.gif",
+      "name": "Phoenix Blaze",
+      "animated": true,
+      "layout": false,
+      "size": 4473350,
+      "added": "2026-12-28"
+    },
+    {
       "file": "Spirit-Wolf-my7bhd7y.gif",
       "name": "Spirit Wolf",
       "animated": true,
