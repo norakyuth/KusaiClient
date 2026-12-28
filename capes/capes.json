@@ -1,6 +1,14 @@
 {
   "capes": [
     {
+      "file": "hooked-cape-1024x512-my7c80go.png",
+      "name": "hooked cape 1024x512",
+      "animated": false,
+      "layout": false,
+      "size": 7408930,
+      "added": "2026-12-28"
+    },
+    {
       "file": "Galaxy-Vortex-my7biygk.gif",
       "name": "Galaxy Vortex",
       "animated": true,
