@@ -1,6 +1,13 @@
 {
   "shields": [
     {
+      "file": "Inferno-Aegis-Shield-my7d7svl.gif",
+      "name": "Inferno Aegis Shield",
+      "animated": true,
+      "size": 2251668,
+      "added": "2026-12-28"
+    },
+    {
       "file": "Void-Star-Shield-my7d7lzn.gif",
       "name": "Void Star Shield",
       "animated": true,
