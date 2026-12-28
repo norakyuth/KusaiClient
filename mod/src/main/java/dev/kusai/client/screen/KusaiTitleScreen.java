@@ -90,7 +90,7 @@ public class KusaiTitleScreen extends Screen {
         lx += 24;
         buttons.add(new Btn(lx, 8, 20, 20, null, "account", () -> client.setScreen(new AccountsScreen(this)), false, "Switch account"));
         lx += 24;
-        buttons.add(new Btn(lx, 8, 20, 20, null, Icons.HANGER, () -> client.setScreen(new WardrobeScreen(this)), false, "Avatar, skin & cape"));
+        buttons.add(new Btn(lx, 8, 20, 20, null, Icons.HANGER, () -> client.setScreen(new WardrobeScreen(this)), false, "Avatar, skin, cape & shield"));
         lx += 24;
         int bgX = lx;
         buttons.add(new Btn(lx, 8, 20, 20, null, "image", () -> toggleMenu("bg", () -> backgroundMenu(bgX)), false, "Background"));

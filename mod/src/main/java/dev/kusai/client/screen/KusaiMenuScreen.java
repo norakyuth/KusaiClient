@@ -437,7 +437,7 @@ public class KusaiMenuScreen extends Screen {
                 toggle("Physics cape", "Capes bend and wave like real cloth", () -> cfg.physicsCape, v -> cfg.physicsCape = v);
                 toggle("Show custom skin", "The skin you set in the launcher", () -> cfg.showCustomSkin, v -> cfg.showCustomSkin = v);
                 button("Reload cosmetics", "After changing them in the launcher", "Reload", () -> Cosmetics.load(client));
-                button("Avatar", "Animation, tools in hand, armour", "Customise", () -> client.setScreen(new WardrobeScreen(this)));
+                button("Avatar", "Animation, tools, armour, cape, shield", "Customise", () -> client.setScreen(new WardrobeScreen(this)));
             }
             case SETTINGS -> {
                 toggle("KusaiClient main menu", "The Kusai title screen (off = normal Minecraft)", () -> cfg.customTitleScreen, v -> cfg.customTitleScreen = v);
@@ -448,7 +448,7 @@ public class KusaiMenuScreen extends Screen {
                 toggle("Black & white picture", "Keeps your picture in KusaiClient's two colours", () -> cfg.titleBackgroundMono, v -> cfg.titleBackgroundMono = v);
                 toggle("Lightning on the main menu", "Storm bolts over the logo", () -> cfg.titleLightning, v -> cfg.titleLightning = v);
                 toggle("Avatar on the main menu", "Your animated player next to the buttons", () -> cfg.avatarShow, v -> cfg.avatarShow = v);
-                button("Avatar", "Animation, tools, armour, cape", "Customise", () -> client.setScreen(new WardrobeScreen(this)));
+                button("Avatar", "Animation, tools, armour, cape, shield", "Customise", () -> client.setScreen(new WardrobeScreen(this)));
                 toggle("Button in pause menu", "A KusaiClient button when you press Esc", () -> cfg.pauseMenuButton, v -> cfg.pauseMenuButton = v);
                 toggle("HUD background", "A dark box behind every HUD item", () -> cfg.hudBackground, v -> cfg.hudBackground = v);
                 choice("HUD scale", "Size of the HUD and Edit HUD, separate from GUI scale", () -> cfg.hudScale <= 0 ? "Same as GUI" : cfg.hudScale + "x",
