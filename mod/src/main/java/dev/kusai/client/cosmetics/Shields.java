@@ -25,8 +25,8 @@ public final class Shields {
     /** True while the game draws the items of your own player (set by the held-item mixins). */
     public static final ThreadLocal<Boolean> MINE = ThreadLocal.withInitial(() -> false);
 
-    private static final int SCALE = 6;
-    private static Identifier[] textures;
+    private static final int SCALE = 2;          // rim edges, back and handle; the front has its own sharp picture
+    private static Identifier[] textures, faces;
     private static int frameMs = 50;
     private static String currentId;
 
@@ -72,6 +72,7 @@ public final class Shields {
 
     private static void apply(MinecraftClient client, Entry entry) {
         textures = null;
+        faces = null;
         currentId = entry == null ? "none" : entry.id();
         if (entry == null) return;
         try (InputStream stripIn = Files.newInputStream(dir().resolve("shields").resolve(entry.file()));
@@ -79,35 +80,60 @@ public final class Shields {
             NativeImage strip = NativeImage.read(stripIn), base = NativeImage.read(baseIn);
             int n = Math.max(1, entry.frames()), fw = strip.getWidth(), fh = strip.getHeight() / n;
             int bs = base.getWidth() / 64;                 // a resource pack may use a bigger shield texture
-            Identifier[] out = new Identifier[n];
+            Identifier[] out = new Identifier[n], face = new Identifier[n];
             for (int i = 0; i < n; i++) {
                 NativeImage img = new NativeImage(64 * SCALE, 64 * SCALE, true);
                 for (int y = 0; y < 64 * SCALE; y++)        // the normal shield, made bigger: the wood rim, back and handle
                     for (int x = 0; x < 64 * SCALE; x++)
                         img.setColorArgb(x, y, base.getColorArgb(Math.min(base.getWidth() - 1, x * bs / SCALE), Math.min(base.getHeight() - 1, y * bs / SCALE)));
-                int ax = 2 * SCALE, ay = 2 * SCALE, aw = 10 * SCALE, ah = 20 * SCALE; // the face, inside the rim
+                // the whole front (12x22 at 1,1), rim included: the style brings its own border
+                int aw = 12 * SCALE, ah = 22 * SCALE, S = SCALE, f = i;
+                java.util.function.BiFunction<Integer, Integer, Integer> art = (fx, fy) ->
+                        strip.getColorArgb(Math.min(fw - 1, Math.max(0, fx) * fw / aw), Math.min(strip.getHeight() - 1, f * fh + Math.min(ah - 1, Math.max(0, fy)) * fh / ah)) | 0xFF000000;
                 for (int y = 0; y < ah; y++)
+                    for (int x = 0; x < aw; x++) img.setColorArgb(S + x, S + y, art.apply(x, y));
+                for (int y = 0; y < ah; y++)          // the thin left and right edges
+                    for (int x = 0; x < S; x++) {
+                        img.setColorArgb(x, S + y, art.apply(0, y));
+                        img.setColorArgb(13 * S + x, S + y, art.apply(aw - 1, y));
+                    }
+                for (int y = 0; y < S; y++)           // top and bottom edges
                     for (int x = 0; x < aw; x++) {
-                        int c = strip.getColorArgb(Math.min(fw - 1, x * fw / aw), Math.min(strip.getHeight() - 1, i * fh + y * fh / ah));
-                        img.setColorArgb(ax + x, ay + y, c | 0xFF000000);
+                        img.setColorArgb(S + x, y, art.apply(x, 0));
+                        img.setColorArgb(13 * S + x, y, art.apply(x, ah - 1));
                     }
                 Identifier id = KusaiClient.id("cosmetics/shield_" + i);
                 client.getTextureManager().registerTexture(id, new NativeImageBackedTexture(id::toString, img));
                 out[i] = id;
+                NativeImage fimg = new NativeImage(fw, fh, true);     // the front at full size, so it stays sharp
+                for (int y = 0; y < fh; y++)
+                    for (int x = 0; x < fw; x++) fimg.setColorArgb(x, y, strip.getColorArgb(x, i * fh + y) | 0xFF000000);
+                Identifier fid = KusaiClient.id("cosmetics/shield_face_" + i);
+                client.getTextureManager().registerTexture(fid, new NativeImageBackedTexture(fid::toString, fimg));
+                face[i] = fid;
             }
             strip.close();
             base.close();
             frameMs = Math.max(16, entry.ms() <= 0 ? 50 : entry.ms());
+            faces = face;
             textures = out;
         } catch (Exception e) {
             KusaiClient.LOG.warn("Could not load shield style {}", entry.id(), e);
         }
     }
 
+    private static int frame(int n) { return (int) ((System.currentTimeMillis() / frameMs) % n); }
+
     /** The texture to draw on your shield now, or null for the normal shield. */
     public static Identifier current() {
         Identifier[] t = textures;
         if (t == null || !MINE.get()) return null;
-        return t[(int) ((System.currentTimeMillis() / frameMs) % t.length)];
+        return t[frame(t.length)];
+    }
+
+    /** The sharp picture for the front of your shield now (same frame as {@link #current()}). */
+    public static Identifier currentFace() {
+        Identifier[] f = faces;
+        return f == null ? null : f[frame(f.length)];
     }
 }

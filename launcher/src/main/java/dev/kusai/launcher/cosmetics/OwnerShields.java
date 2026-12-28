@@ -20,7 +20,7 @@ import java.util.Locale;
 
 /**
  * Shield styles the owner publishes on the owner website (the shields/ folder of the KusaiClient GitHub project).
- * A style is a PNG, JPG or GIF (animated GIFs become animated shields) that is painted on the front of the shield.
+ * A style is a PNG, JPG or GIF (animated GIFs become animated shields) that covers the whole front of the shield, rim included (the style brings its own border).
  * Players pick one in the game's Wardrobe (Shield tab). A copy is kept on disk, so shields work offline too.
  */
 public final class OwnerShields {
@@ -28,8 +28,8 @@ public final class OwnerShields {
 
     public static final String RAW = "https://raw.githubusercontent.com/" + KusaiPacks.REPO + "/main/shields/";
     public static final String PREFIX = "shield:";
-    /** Size of the picture on the shield's face (the face is 1:2, 10x20 texture pixels, 6x sharper). */
-    static final int ART_W = 60, ART_H = 120, MAX_FRAMES = 30;
+    /** Size of the picture on the shield's front (12x22, rim included; drawn full size so it stays sharp). */
+    static final int ART_W = 240, ART_H = 440, MAX_FRAMES = 30;
 
     public record Shield(String id, String name, Path file) {}
 
@@ -112,7 +112,7 @@ public final class OwnerShields {
             java.util.Set<String> keep = new java.util.HashSet<>();
             for (Shield s : list) {
                 String file = s.id().replaceAll("[^A-Za-z0-9_.-]", "_") + ".png";
-                String stamp = dev.kusai.launcher.Main.VERSION + "-" + Files.size(s.file());
+                String stamp = dev.kusai.launcher.Main.VERSION + "-" + Files.size(s.file()) + "-" + ART_W;
                 keep.add(file);
                 int[] info = {1, 0};
                 String[] prev = null;

@@ -245,7 +245,7 @@ label{display:block;color:var(--mute);font-size:13px;font-weight:600;margin-bott
     <!-- SHIELDS -->
     <section id="shields" class="page hidden">
       <div class="top">
-        <div><h1>Shields</h1><p>Shield styles players can pick in the game's <b>Wardrobe → Shield</b>. Your picture is painted on the front of their shield, inside the normal rim.</p></div>
+        <div><h1>Shields</h1><p>Shield styles players can pick in the game's <b>Wardrobe → Shield</b>. Your picture covers the whole front of their shield, rim included, so draw your own border.</p></div>
         <div class="btns"><button class="btn" id="sReload" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Refresh</button></div>
       </div>
       <div class="cards">
@@ -261,11 +261,11 @@ label{display:block;color:var(--mute);font-size:13px;font-weight:600;margin-bott
 
       <div class="panel">
         <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V7M7 12l5-5 5 5M4 4h16"/></svg>Add a shield style</h2>
-        <p>A <b>PNG, JPG or GIF</b>. An animated GIF becomes an animated shield. The front of a shield is twice as tall as it is wide (for example 200 × 400): a picture of that shape fits best; other shapes are cut at the edges.</p>
+        <p>A <b>PNG, JPG or GIF</b>. An animated GIF becomes an animated shield. It covers the whole front of the shield, <b>rim included</b>, so draw your own border at the edges. The front is 12 × 22: a picture of that shape fits best (for example <b>240 × 440</b>); other shapes are cut at the edges.</p>
         <div id="sDrop" class="drop" tabindex="0" role="button" aria-label="Choose a shield picture"><b>Choose a picture</b> or drop it here<br><span id="sPicked">No picture chosen</span></div>
         <input id="sFile" type="file" accept=".png,.jpg,.jpeg,.gif,image/png,image/jpeg,image/gif" class="hidden">
         <div id="sPreviewRow" class="hidden" style="display:flex;gap:16px;align-items:center;margin:0 0 14px">
-          <div style="width:92px;height:172px;border-radius:12px 12px 40px 40px;overflow:hidden;background:#111;box-shadow:0 0 0 5px #8a8f96,0 0 0 6px var(--line2)"><img id="sPreview" alt="Shield preview" style="width:100%;height:100%;object-fit:cover"></div>
+          <div style="width:96px;height:176px;border-radius:4px;overflow:hidden;background:#111;box-shadow:0 0 0 1px var(--line2)"><img id="sPreview" alt="Shield preview" style="width:100%;height:100%;object-fit:cover"></div>
           <div id="sKind" class="hint" style="color:var(--mute);font-size:13px"></div>
         </div>
         <label for="sName">Name players will see</label>
@@ -756,7 +756,7 @@ async function loadShields() {
   const trash = '<svg viewBox="0 0 24 24" fill="none" stroke="#ff7a7a" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M6 6l1 15h10l1-15M10 3h4"/></svg>';
   for (const c of shieldList) {
     const tr = el('tr');
-    const t0 = el('td'); const box = el('div'); box.style.cssText = 'width:34px;height:64px;border-radius:5px 5px 14px 14px;overflow:hidden;background:#111;box-shadow:0 0 0 2px #8a8f96';
+    const t0 = el('td'); const box = el('div'); box.style.cssText = 'width:35px;height:64px;border-radius:3px;overflow:hidden;background:#111';
     const img = el('img'); img.alt = ''; img.loading = 'lazy'; img.src = 'https://raw.githubusercontent.com/' + REPO + '/main/shields/' + encodeURIComponent(c.file) + '?t=' + (c.added || '');
     img.style.cssText = 'width:100%;height:100%;object-fit:cover'; box.append(img); t0.append(box);
     const t1 = el('td'); t1.append(el('b', null, c.name || c.file));
@@ -796,7 +796,7 @@ async function pickShield(f) {
   $('sPreviewRow').classList.remove('hidden');
   const r = img.naturalHeight / img.naturalWidth;
   $('sKind').textContent = img.naturalWidth + ' × ' + img.naturalHeight + ' · ' + (animated ? 'animated GIF' : 'still picture') + ' · ' +
-    (Math.abs(r - 2) < 0.25 ? 'Good shape: it fills the shield.' : 'The shield is 1:2, so the edges that stick out are cut off (see the preview).');
+    (Math.abs(r - 22 / 12) < 0.2 ? 'Good shape: it fills the shield.' : 'The shield is 12 × 22, so the edges that stick out are cut off (see the preview).');
   if (!$('sName').value) $('sName').value = f.name.replace(/\.(png|jpe?g|gif)$/i, '').replace(/[_-]+/g, ' ');
   say('sMsg', '');
 }
