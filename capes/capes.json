@@ -1,6 +1,14 @@
 {
   "capes": [
     {
+      "file": "Spirit-Wolf-my7bhd7y.gif",
+      "name": "Spirit Wolf",
+      "animated": true,
+      "layout": false,
+      "size": 3822067,
+      "added": "2026-12-28"
+    },
+    {
       "file": "Shadow-Grin-cape-my7alzb4.gif",
       "name": "Terk_Soup cape",
       "animated": true,
