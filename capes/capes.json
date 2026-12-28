@@ -1,6 +1,14 @@
 {
   "capes": [
     {
+      "file": "Galaxy-Vortex-my7biygk.gif",
+      "name": "Galaxy Vortex",
+      "animated": true,
+      "layout": false,
+      "size": 3973785,
+      "added": "2026-12-28"
+    },
+    {
       "file": "Crimson-Eclipse-my7binkj.gif",
       "name": "Crimson Eclipse",
       "animated": true,
