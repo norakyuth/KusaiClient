@@ -17,7 +17,9 @@ public final class CapeLibrary {
     /** Draws one moment of an animated cape; t goes from 0 to 1 and loops. */
     public interface AnimPainter { void paint(Graphics2D g, int w, int h, double t); }
     /** anim is null for a still cape. Animated capes have frames pictures shown frameMs apart. */
-    public record Cape(String id, String name, Color edge, Painter painter, AnimPainter anim, int frames, int frameMs, int scale) {
+    /** textures: ready-made full cape textures (one per frame) for capes uploaded in the Minecraft cape layout, else null. */
+    public record Cape(String id, String name, Color edge, Painter painter, AnimPainter anim, int frames, int frameMs, int scale,
+                       BufferedImage[] textures) {
         public boolean animated() { return anim != null; }
     }
     /** Animated capes are drawn bigger (64x32 layout * 8) so the logo stays sharp. */
@@ -138,7 +140,7 @@ public final class CapeLibrary {
     }
 
     private static void add(String id, String name, Color edge, Painter p) {
-        CAPES.put(id, new Cape(id, name, edge, p, null, 0, 0, S));
+        CAPES.put(id, new Cape(id, name, edge, p, null, 0, 0, S, null));
     }
 
     private static void addAnimated(String id, String name, Color edge, int frames, int ms, AnimPainter a) {
@@ -146,7 +148,60 @@ public final class CapeLibrary {
     }
 
     private static void addAnimated(String id, String name, Color edge, int frames, int ms, int scale, AnimPainter a) {
-        CAPES.put(id, new Cape(id, name, edge, (g, w, h) -> a.paint(g, w, h, 0.3), a, frames, ms, scale));
+        CAPES.put(id, new Cape(id, name, edge, (g, w, h) -> a.paint(g, w, h, 0.3), a, frames, ms, scale, null));
+    }
+
+    // ---------------------------------------------------------------- capes the owner uploads
+
+    /** Every cape that comes with the launcher, before the owner hides any. */
+    private static java.util.List<Cape> builtIn;
+
+    public static void setOwnerCapes(java.util.List<Cape> owner) { setOwnerCapes(owner, java.util.Set.of()); }
+
+    /**
+     * Shows the owner's capes first, then the built-in capes except those the owner deleted (hidden ids) on the
+     * owner website. A hidden built-in cape comes back when the owner restores it.
+     */
+    public static synchronized void setOwnerCapes(java.util.List<Cape> owner, java.util.Set<String> hidden) {
+        if (builtIn == null) builtIn = CAPES.values().stream().filter(c -> !c.id().startsWith(OwnerCapes.PREFIX)).toList();
+        CAPES.keySet().stream().filter(k -> k.startsWith(OwnerCapes.PREFIX)).forEach(FRAMES::remove);
+        CAPES.clear();
+        for (Cape c : owner) CAPES.put(c.id(), c);
+        for (Cape c : builtIn) if (!hidden.contains(c.id())) CAPES.put(c.id(), c);
+    }
+
+    /**
+     * A cape from uploaded pictures (several = animation). layout: the pictures are full Minecraft cape textures
+     * (64x32 layout); otherwise each picture fills the back of the cape (and the elytra).
+     */
+    static Cape uploaded(String id, String name, Color edge, BufferedImage[] pics, int frameMs, boolean layout) {
+        int n = pics.length;
+        AnimPainter anim = n > 1 ? (g, w, h, t) -> drawPic(g, w, h, pick(pics, t), layout) : null;
+        Painter still = (g, w, h) -> drawPic(g, w, h, pics[0], layout);
+        if (layout) return new Cape(id, name, edge, still, anim, n, frameMs, pics[0].getWidth() / 64, pics);
+        // pictures: drawn onto the cape; keep the animation strip a size every graphics card can load
+        int scale = n > 1 ? Math.max(2, Math.min(ANIM_S, 8192 / (32 * n))) : S;
+        return new Cape(id, name, edge, still, anim, n, frameMs, scale, null);
+    }
+
+    private static BufferedImage pick(BufferedImage[] pics, double t) {
+        return pics[Math.floorMod((int) Math.floor(t * pics.length + 1e-6), pics.length)];
+    }
+
+    private static void drawPic(Graphics2D g, int w, int h, BufferedImage img, boolean layout) {
+        Graphics2D c = (Graphics2D) g.create();
+        boolean pixel = img.getWidth() <= 128;
+        c.setRenderingHint(RenderingHints.KEY_INTERPOLATION, pixel ? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR
+                : RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        if (layout) { // show the outside of the cape texture
+            int s = Math.max(1, img.getWidth() / 64);
+            c.drawImage(img, 0, 0, w, h, s, s, 11 * s, 17 * s, null);
+        } else { // fill the area, cutting off what sticks out, like a phone wallpaper
+            double k = Math.max(w / (double) img.getWidth(), h / (double) img.getHeight());
+            int dw = (int) Math.ceil(img.getWidth() * k), dh = (int) Math.ceil(img.getHeight() * k);
+            c.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh, null);
+        }
+        c.dispose();
     }
 
     // ---------------------------------------------------------------- Kusai Aura (animated)
@@ -399,6 +454,7 @@ public final class CapeLibrary {
 
     /** Full cape texture (cape + elytra areas) in Minecraft's 64x32 layout; the first frame of an animated cape. */
     public static BufferedImage texture(Cape cape) {
+        if (cape.textures() != null) return cape.textures()[0];
         return cape.animated() ? frames(cape)[0] : frame(cape, S, -1);
     }
 
@@ -406,6 +462,7 @@ public final class CapeLibrary {
 
     /** Every frame of an animated cape, as full cape textures. */
     public static BufferedImage[] frames(Cape cape) {
+        if (cape.textures() != null) return cape.textures();
         return FRAMES.computeIfAbsent(cape.id(), k -> {
             BufferedImage[] out = new BufferedImage[cape.frames()];
             for (int i = 0; i < out.length; i++) out[i] = frame(cape, cape.scale(), i / (double) out.length);

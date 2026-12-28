@@ -1,0 +1,14 @@
+{"capes": [
+  {"id": "kusai_storm", "name": "Kusai Storm ⚡", "animated": true, "ms": 50},
+  {"id": "kusai_aura", "name": "Kusai Aura ⚡", "animated": true, "ms": 50},
+  {"id": "kusai", "name": "Kusai", "animated": false, "ms": 0},
+  {"id": "ember", "name": "Ember", "animated": false, "ms": 0},
+  {"id": "ocean", "name": "Ocean", "animated": false, "ms": 0},
+  {"id": "forest", "name": "Forest", "animated": false, "ms": 0},
+  {"id": "galaxy", "name": "Galaxy", "animated": false, "ms": 0},
+  {"id": "sakura", "name": "Sakura", "animated": false, "ms": 0},
+  {"id": "gold", "name": "Royal Gold", "animated": false, "ms": 0},
+  {"id": "midnight", "name": "Midnight", "animated": false, "ms": 0},
+  {"id": "prism", "name": "Prism", "animated": false, "ms": 0},
+  {"id": "frost", "name": "Frost", "animated": false, "ms": 0}
+]}
