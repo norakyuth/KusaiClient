@@ -1,6 +1,13 @@
 {
   "shields": [
     {
+      "file": "Storm-Crest-Shield-my7d81tl.gif",
+      "name": "Storm Crest Shield",
+      "animated": true,
+      "size": 2004087,
+      "added": "2026-12-28"
+    },
+    {
       "file": "Inferno-Aegis-Shield-my7d7svl.gif",
       "name": "Inferno Aegis Shield",
       "animated": true,
