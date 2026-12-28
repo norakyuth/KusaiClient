@@ -45,21 +45,21 @@
   {
    "tag": "v1.0.10",
    "published": "2026-12-27T14:27:59Z",
-   "updated": "2026-12-27T14:27:59Z",
+   "updated": "2026-12-28T12:52:39Z",
    "assets": [
     {
      "name": "KusaiClient-Setup.exe",
-     "size": 34960496,
-     "downloads": 12,
+     "size": 34966865,
+     "downloads": 0,
      "url": "https://github.com/norakyuth/KusaiClient/releases/download/v1.0.10/KusaiClient-Setup.exe",
-     "updated": "2026-12-27T14:27:58Z"
+     "updated": "2026-12-28T12:52:39Z"
     },
     {
      "name": "KusaiClient.jar",
-     "size": 5639583,
-     "downloads": 6,
+     "size": 5649689,
+     "downloads": 0,
      "url": "https://github.com/norakyuth/KusaiClient/releases/download/v1.0.10/KusaiClient.jar",
-     "updated": "2026-12-27T14:27:57Z"
+     "updated": "2026-12-28T12:52:23Z"
     }
    ]
   },
@@ -106,5 +106,5 @@
    ]
   }
  ],
- "generated": "2026-12-28T08:53:09Z"
+ "generated": "2026-12-28T12:52:55Z"
 }
