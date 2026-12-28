@@ -70,6 +70,8 @@ public class KusaiConfig {
     public int hudScale = 2;
     public int accentColor = 0xFFFFFFFF;
     public boolean showCape = true;
+    /** The cape bends and waves like cloth instead of a flat board. */
+    public boolean physicsCape = true;
     public boolean showCustomSkin = true;
 
     public ModuleState module(String id) {

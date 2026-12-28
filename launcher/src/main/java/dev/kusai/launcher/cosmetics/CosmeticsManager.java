@@ -22,7 +22,10 @@ public final class CosmeticsManager {
         Path cape = dir.resolve("cape.png");
         Path anim = dir.resolve("cape_anim.txt"); // "frames milliseconds" when cape.png is an animation strip
         Files.deleteIfExists(anim);
+        takeChoiceFromGame(dir);
+        writeWardrobe(dir);
         String sel = Settings.get().selectedCape;
+        Files.writeString(dir.resolve("cape_id.txt"), sel == null ? "none" : sel);
         if (sel == null || sel.equals("none")) {
             Files.deleteIfExists(cape);
         } else if (sel.startsWith("custom:")) {
@@ -46,6 +49,60 @@ public final class CosmeticsManager {
         } else {
             Files.deleteIfExists(skin);
             Files.deleteIfExists(model);
+        }
+    }
+
+    /** A cape picked in the game's Wardrobe becomes the launcher's choice too. */
+    private static void takeChoiceFromGame(Path dir) {
+        Path f = dir.resolve("cape_choice.txt");
+        try {
+            if (!Files.exists(f)) return;
+            String id = Files.readString(f).trim();
+            Files.deleteIfExists(f);
+            if (id.equals("none") || id.startsWith("custom:") || CapeLibrary.CAPES.containsKey(id)) {
+                Settings.get().selectedCape = id;
+                Settings.get().save();
+            }
+        } catch (IOException ignored) {}
+    }
+
+    /**
+     * Puts every cape (the admin's uploads and the built-in ones, minus deleted ones) into {@code kusai/capes/}
+     * with an index, so the game's Wardrobe can switch capes without the launcher. Files that are already there
+     * from this launcher version are kept, so this is only slow the first time.
+     */
+    private static void writeWardrobe(Path dir) {
+        try {
+            Path cd = Dirs.ensure(dir.resolve("capes"));
+            Path index = cd.resolve("index.txt");
+            java.util.Map<String, String> old = new java.util.HashMap<>();
+            if (Files.exists(index))
+                for (String line : Files.readAllLines(index)) {
+                    String[] p = line.split("\t");
+                    if (p.length >= 6) old.put(p[1], p[5]);
+                }
+            StringBuilder out = new StringBuilder();
+            java.util.Set<String> keep = new java.util.HashSet<>();
+            for (CapeLibrary.Cape c : new java.util.ArrayList<>(CapeLibrary.CAPES.values())) {
+                String file = c.id().replaceAll("[^A-Za-z0-9_.-]", "_") + ".png";
+                String stamp = dev.kusai.launcher.Main.VERSION;
+                keep.add(file);
+                if (!stamp.equals(old.get(file)) || !Files.exists(cd.resolve(file))) {
+                    BufferedImage img = c.animated() ? CapeLibrary.strip(c) : CapeLibrary.texture(c);
+                    ImageIO.write(img, "png", cd.resolve(file).toFile());
+                }
+                out.append(c.id()).append('\t').append(file).append('\t').append(c.animated() ? c.frames() : 1).append('\t')
+                        .append(c.animated() ? c.frameMs() : 0).append('\t').append(c.name().replace('\t', ' ')).append('\t').append(stamp).append('\n');
+            }
+            Files.writeString(index, out.toString());
+            try (var list = Files.list(cd)) {
+                for (Path p : list.toList()) {
+                    String n = p.getFileName().toString();
+                    if (n.endsWith(".png") && !keep.contains(n)) Files.deleteIfExists(p);
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("[KusaiClient] Could not prepare the in-game cape list: " + e);
         }
     }
 

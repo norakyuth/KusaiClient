@@ -434,6 +434,7 @@ public class KusaiMenuScreen extends Screen {
             }
             case COSMETICS -> {
                 toggle("Show cape", "The free cape you picked in the launcher", () -> cfg.showCape, v -> cfg.showCape = v);
+                toggle("Physics cape", "Capes bend and wave like real cloth", () -> cfg.physicsCape, v -> cfg.physicsCape = v);
                 toggle("Show custom skin", "The skin you set in the launcher", () -> cfg.showCustomSkin, v -> cfg.showCustomSkin = v);
                 button("Reload cosmetics", "After changing them in the launcher", "Reload", () -> Cosmetics.load(client));
                 button("Avatar", "Animation, tools in hand, armour", "Customise", () -> client.setScreen(new WardrobeScreen(this)));

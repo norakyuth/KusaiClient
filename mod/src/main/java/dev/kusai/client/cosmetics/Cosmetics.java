@@ -97,6 +97,69 @@ public final class Cosmetics {
         }
     }
 
+    /** One cape the launcher put in {@code kusai/capes/} for the Wardrobe. */
+    public record CapeEntry(String id, String file, int frames, int ms, String name) {}
+
+    /** Every cape you can switch to in the Wardrobe (written by the launcher at each start). */
+    public static java.util.List<CapeEntry> wardrobe() {
+        java.util.List<CapeEntry> out = new java.util.ArrayList<>();
+        try {
+            Path index = dir().resolve("capes").resolve("index.txt");
+            if (!Files.exists(index)) return out;
+            for (String line : Files.readAllLines(index)) {
+                String[] p = line.split("\t");
+                if (p.length >= 5) out.add(new CapeEntry(p[0], p[1], Integer.parseInt(p[2]), Integer.parseInt(p[3]), p[4]));
+            }
+        } catch (Exception e) {
+            KusaiClient.LOG.warn("Could not read the cape list", e);
+        }
+        return out;
+    }
+
+    private static String currentId;
+
+    /** The id of the cape you are wearing ("none" for no cape). */
+    public static String currentId() {
+        if (currentId == null) {
+            try {
+                Path f = dir().resolve("cape_id.txt");
+                currentId = Files.exists(f) ? Files.readString(f).trim() : (cape != null ? "?" : "none");
+            } catch (Exception e) {
+                currentId = "none";
+            }
+        }
+        return currentId;
+    }
+
+    /** Wear another cape right now (null = no cape). The launcher picks the same cape next time. */
+    public static void wear(CapeEntry entry) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        Path d = dir();
+        try {
+            Path png = d.resolve("cape.png"), anim = d.resolve("cape_anim.txt");
+            if (entry == null) {
+                Files.deleteIfExists(png);
+                Files.deleteIfExists(anim);
+            } else {
+                Files.copy(d.resolve("capes").resolve(entry.file()), png, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                if (entry.frames() > 1) Files.writeString(anim, entry.frames() + " " + entry.ms());
+                else Files.deleteIfExists(anim);
+            }
+            String id = entry == null ? "none" : entry.id();
+            Files.writeString(d.resolve("cape_choice.txt"), id);
+            Files.writeString(d.resolve("cape_id.txt"), id);
+            currentId = id;
+            capeFrames = loadAnimatedCape(client, d);
+            cape = capeFrames != null ? capeFrames[0] : register(client, png, KusaiClient.id("cosmetics/cape"));
+            if (entry != null && !KusaiClient.config.showCape) {
+                KusaiClient.config.showCape = true;
+                KusaiClient.config.save();
+            }
+        } catch (Exception e) {
+            KusaiClient.LOG.warn("Could not change the cape", e);
+        }
+    }
+
     /** The cape picture to show right now (the current frame of an animated cape). */
     private static AssetInfo.TextureAsset currentCape() {
         AssetInfo.TextureAsset[] f = capeFrames;

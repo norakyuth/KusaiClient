@@ -24,7 +24,7 @@ public class WardrobeScreen extends Screen {
     private int scroll;
 
     private enum Tab {
-        ANIMATION("Animation", "play"), MAIN("Main hand", "sword"), OFF("Off hand", "shield"), ARMOR("Armour", "armor"), SKIN("Skin & cape", "hanger");
+        ANIMATION("Animation", "play"), MAIN("Main hand", "sword"), OFF("Off hand", "shield"), ARMOR("Armour", "armor"), CAPE("Cape", "hanger"), SKIN("Options", "gear");
         final String label, icon;
         Tab(String label, String icon) { this.label = label; this.icon = icon; }
     }
@@ -44,7 +44,7 @@ public class WardrobeScreen extends Screen {
         cells.clear();
         var cfg = KusaiClient.config;
         int px = panelX(), pw = width - px - 16;
-        int top = 58 - scroll;
+        int top = contentTop() - scroll;
         switch (tab) {
             case ANIMATION -> {
                 int cw = (pw - 6) / 2;
@@ -77,6 +77,23 @@ public class WardrobeScreen extends Screen {
                     i++;
                 }
             }
+            case CAPE -> {
+                var list = dev.kusai.client.cosmetics.Cosmetics.wardrobe();
+                String cur = dev.kusai.client.cosmetics.Cosmetics.currentId();
+                int cw = (pw - 6) / 2;
+                cells.add(new Cell(px, top, cw, 20, "No cape", ItemStack.EMPTY, cur.equals("none"),
+                        () -> dev.kusai.client.cosmetics.Cosmetics.wear(null)));
+                int i = 1;
+                for (var e : list) {
+                    int cx = px + (i % 2) * (cw + 6), cy = top + (i / 2) * 22;
+                    String label = textRenderer.trimToWidth(e.name(), cw - 12);
+                    cells.add(new Cell(cx, cy, cw, 20, label, ItemStack.EMPTY, e.id().equals(cur),
+                            () -> dev.kusai.client.cosmetics.Cosmetics.wear(e)));
+                    i++;
+                }
+                if (list.isEmpty())
+                    cells.add(new Cell(px, top + 22, pw, 20, "Start the game from the launcher to get your capes", ItemStack.EMPTY, false, () -> {}));
+            }
             case SKIN -> {
                 cells.add(new Cell(px, top, pw, 20, (cfg.showCape ? "Cape: ON" : "Cape: OFF"), ItemStack.EMPTY, cfg.showCape,
                         () -> { cfg.showCape = !cfg.showCape; save(); }));
@@ -88,6 +105,23 @@ public class WardrobeScreen extends Screen {
                         () -> client.setScreen(new KusaiMenuScreen(this, 3))));
             }
         }
+    }
+
+    /** Where each tab sits: tabs that don't fit on one line go on a second line. {x, y, width} */
+    private int[] tabRect(Tab want) {
+        int px = panelX(), tx = px, ty = 34, right = width - 12;
+        for (Tab t : Tab.values()) {
+            int tw = textRenderer.getWidth(t.label) + 12;
+            if (tx + tw > right && tx > px) { tx = px; ty += 20; }
+            if (t == want) return new int[]{tx, ty, tw};
+            tx += tw + 4;
+        }
+        return new int[]{px, 34, 0};
+    }
+
+    private int contentTop() {
+        int[] last = tabRect(Tab.values()[Tab.values().length - 1]);
+        return last[1] + 24;
     }
 
     private static void save() {
@@ -119,19 +153,18 @@ public class WardrobeScreen extends Screen {
         avatar.draw(ctx, ax1, ay1, ax2, ay2, dragging ? (ax1 + ax2) / 2f : mouseX, dragging ? (ay1 + ay2) / 2f : mouseY);
 
         // tabs
-        int px = panelX(), tx = px;
+        int px = panelX();
         for (Tab t : Tab.values()) {
-            int tw = textRenderer.getWidth(t.label) + 12;
-            boolean sel = t == tab, hover = mouseX >= tx && mouseX < tx + tw && mouseY >= 34 && mouseY < 50;
-            KusaiDraw.box(ctx, tx, 34, tw, 16, sel ? 0xF0FFFFFF : hover ? 0xF0303030 : 0xE0121212);
-            ctx.drawText(textRenderer, t.label, tx + 6, 38, sel ? 0xFF000000 : 0xFFFFFFFF, false);
-            tx += tw + 4;
+            int[] r = tabRect(t);
+            boolean sel = t == tab, hover = mouseX >= r[0] && mouseX < r[0] + r[2] && mouseY >= r[1] && mouseY < r[1] + 16;
+            KusaiDraw.box(ctx, r[0], r[1], r[2], 16, sel ? 0xF0FFFFFF : hover ? 0xF0303030 : 0xE0121212);
+            ctx.drawText(textRenderer, t.label, r[0] + 6, r[1] + 4, sel ? 0xFF000000 : 0xFFFFFFFF, false);
         }
 
-        ctx.enableScissor(px - 2, 56, width, height - 30);
+        ctx.enableScissor(px - 2, contentTop() - 2, width, height - 30);
         String tip = null;
         for (Cell c : cells) {
-            boolean hover = c.hit(mouseX, mouseY) && mouseY >= 56 && mouseY < height - 30;
+            boolean hover = c.hit(mouseX, mouseY) && mouseY >= contentTop() - 2 && mouseY < height - 30;
             KusaiDraw.box(ctx, c.x, c.y, c.w, c.h, c.selected ? 0xF0FFFFFF : hover ? 0xF0303030 : 0xE0121212);
             if (c.selected && !(tab == Tab.MAIN || tab == Tab.OFF)) KusaiDraw.outline(ctx, c.x, c.y, c.w, c.h, 0xFFFFFFFF);
             if (tab == Tab.MAIN || tab == Tab.OFF) {
@@ -158,15 +191,14 @@ public class WardrobeScreen extends Screen {
     public boolean mouseClicked(Click click, boolean doubled) {
         double mx = click.x(), my = click.y();
         try {
-            int px = panelX(), tx = px;
+            int px = panelX();
             for (Tab t : Tab.values()) {
-                int tw = textRenderer.getWidth(t.label) + 12;
-                if (mx >= tx && mx < tx + tw && my >= 34 && my < 50) { tab = t; scroll = 0; return true; }
-                tx += tw + 4;
+                int[] r = tabRect(t);
+                if (mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + 16) { tab = t; scroll = 0; return true; }
             }
             int bw = 80, bx = width - 16 - bw, by = height - 26;
             if (mx >= bx && mx < bx + bw && my >= by && my < by + 18) { close(); return true; }
-            if (my >= 56 && my < height - 30) {
+            if (my >= contentTop() - 2 && my < height - 30) {
                 build();
                 for (Cell c : cells) if (c.hit(mx, my)) { c.action.run(); return true; }
             }
