@@ -29,8 +29,19 @@ public class WardrobeScreen extends Screen {
         Tab(String label, String icon) { this.label = label; this.icon = icon; }
     }
 
-    private record Cell(int x, int y, int w, int h, String label, ItemStack item, boolean selected, Runnable action) {
+    private record Cell(int x, int y, int w, int h, String label, ItemStack item, boolean selected, Runnable action,
+                        boolean tile, java.util.function.Supplier<dev.kusai.client.cosmetics.Thumbs.Thumb> thumb) {
+        Cell(int x, int y, int w, int h, String label, ItemStack item, boolean selected, Runnable action) {
+            this(x, y, w, h, label, item, selected, action, false, null);
+        }
         boolean hit(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
+    }
+
+    /** Picture tiles, like the launcher's Capes page: {@code n} tiles in rows that fit the panel. */
+    private int[] tileGrid(int pw, double aspect) {
+        int cols = Math.max(3, Math.min(5, pw / 70)), gap = 5;
+        int tw = (pw - (cols - 1) * gap) / cols, pic = (int) Math.min(90, (tw - 10) * aspect);
+        return new int[]{cols, tw, pic + 30, gap, pic};
     }
 
     public WardrobeScreen(Screen parent) {
@@ -69,7 +80,7 @@ public class WardrobeScreen extends Screen {
                 for (String id : Avatar.TOOLS) {
                     int cx = px + (i % per) * (size + 4), cy = top + (i / per) * (size + 4);
                     String cur = main ? cfg.avatarMainHand : cfg.avatarOffHand;
-                    cells.add(new Cell(cx, cy, size, size, id.isEmpty() ? "Empty hand" : nice(id), Avatar.stack(id), id.equals(cur == null ? "" : cur),
+                    cells.add(new Cell(cx, cy, size, size, id.isEmpty() ? "Empty hand" : nice(id), id.equals("shield") && !Avatar.shieldItemSafe() ? ItemStack.EMPTY : Avatar.stack(id), id.equals(cur == null ? "" : cur),
                             () -> { if (main) cfg.avatarMainHand = id; else cfg.avatarOffHand = id; save(); }));
                     i++;
                 }
@@ -86,38 +97,37 @@ public class WardrobeScreen extends Screen {
             case CAPE -> {
                 var list = dev.kusai.client.cosmetics.Cosmetics.wardrobe();
                 String cur = dev.kusai.client.cosmetics.Cosmetics.currentId();
-                int cw = (pw - 6) / 2;
-                cells.add(new Cell(px, top, cw, 20, "No cape", ItemStack.EMPTY, cur.equals("none"),
-                        () -> dev.kusai.client.cosmetics.Cosmetics.wear(null)));
+                int[] g = tileGrid(pw, 1.6);
+                cells.add(new Cell(px, top, g[1], g[2], "No cape", ItemStack.EMPTY, cur.equals("none"),
+                        () -> dev.kusai.client.cosmetics.Cosmetics.wear(null), true, null));
                 int i = 1;
                 for (var e : list) {
-                    int cx = px + (i % 2) * (cw + 6), cy = top + (i / 2) * 22;
-                    String label = textRenderer.trimToWidth(e.name(), cw - 12);
-                    cells.add(new Cell(cx, cy, cw, 20, label, ItemStack.EMPTY, e.id().equals(cur),
-                            () -> dev.kusai.client.cosmetics.Cosmetics.wear(e)));
+                    int cx = px + (i % g[0]) * (g[1] + g[3]), cy = top + (i / g[0]) * (g[2] + g[3]);
+                    cells.add(new Cell(cx, cy, g[1], g[2], e.name(), ItemStack.EMPTY, e.id().equals(cur),
+                            () -> dev.kusai.client.cosmetics.Cosmetics.wear(e), true, () -> dev.kusai.client.cosmetics.Thumbs.cape(e)));
                     i++;
                 }
                 if (list.isEmpty())
-                    cells.add(new Cell(px, top + 22, pw, 20, "Start the game from the launcher to get your capes", ItemStack.EMPTY, false, () -> {}));
+                    cells.add(new Cell(px, top + g[2] + g[3], pw, 20, "Start the game from the launcher to get your capes", ItemStack.EMPTY, false, () -> {}));
             }
             case SHIELD -> {
                 var list = dev.kusai.client.cosmetics.Shields.list();
                 String cur = dev.kusai.client.cosmetics.Shields.currentId();
-                int cw = (pw - 6) / 2;
+                int[] g = tileGrid(pw, 22 / 12.0);
                 Runnable hold = () -> {   // so you can see it on the avatar
                     if (!"shield".equals(cfg.avatarOffHand) && !"shield".equals(cfg.avatarMainHand)) { cfg.avatarOffHand = "shield"; save(); }
                 };
-                cells.add(new Cell(px, top, cw, 20, "Normal shield", ItemStack.EMPTY, cur.equals("none"),
-                        () -> { dev.kusai.client.cosmetics.Shields.wear(null); hold.run(); }));
+                cells.add(new Cell(px, top, g[1], g[2], "Normal shield", ItemStack.EMPTY, cur.equals("none"),
+                        () -> { dev.kusai.client.cosmetics.Shields.wear(null); hold.run(); }, true, null));
                 int i = 1;
                 for (var e : list) {
-                    int cx = px + (i % 2) * (cw + 6), cy = top + (i / 2) * 22;
-                    cells.add(new Cell(cx, cy, cw, 20, textRenderer.trimToWidth(e.name(), cw - 12), ItemStack.EMPTY, e.id().equals(cur),
-                            () -> { dev.kusai.client.cosmetics.Shields.wear(e); hold.run(); }));
+                    int cx = px + (i % g[0]) * (g[1] + g[3]), cy = top + (i / g[0]) * (g[2] + g[3]);
+                    cells.add(new Cell(cx, cy, g[1], g[2], e.name(), ItemStack.EMPTY, e.id().equals(cur),
+                            () -> { dev.kusai.client.cosmetics.Shields.wear(e); hold.run(); }, true, () -> dev.kusai.client.cosmetics.Thumbs.shield(e)));
                     i++;
                 }
                 if (list.isEmpty())
-                    cells.add(new Cell(px, top + 22, pw, 20, "No shield styles yet", ItemStack.EMPTY, false, () -> {}));
+                    cells.add(new Cell(px, top + g[2] + g[3], pw, 20, "No shield styles yet", ItemStack.EMPTY, false, () -> {}));
             }
             case SKIN -> {
                 cells.add(new Cell(px, top, pw, 20, (cfg.showCape ? "Cape: ON" : "Cape: OFF"), ItemStack.EMPTY, cfg.showCape,
@@ -190,10 +200,24 @@ public class WardrobeScreen extends Screen {
         String tip = null;
         for (Cell c : cells) {
             boolean hover = c.hit(mouseX, mouseY) && mouseY >= contentTop() - 2 && mouseY < height - 30;
+            if (c.tile) {                    // picture tile: the cape or shield, moving, with its name under it
+                KusaiDraw.box(ctx, c.x, c.y, c.w, c.h, c.selected ? 0xF0262626 : hover ? 0xF0303030 : 0xE0121212);
+                if (c.selected || hover) KusaiDraw.outline(ctx, c.x, c.y, c.w, c.h, c.selected ? 0xFFFFFFFF : 0x80FFFFFF);
+                int pic = c.h - 30, pw2 = c.w - 10;
+                var t = c.thumb == null ? null : c.thumb.get();
+                if (t != null) dev.kusai.client.cosmetics.Thumbs.draw(ctx, t, c.x + 5, c.y + 5, pw2, pic);
+                else if (!c.item.isEmpty()) ctx.drawItem(c.item, c.x + (c.w - 16) / 2, c.y + 5 + (pic - 16) / 2);
+                else if (tab == Tab.SHIELD && c.thumb == null) plainShield(ctx, c.x + c.w / 2, c.y + 5, pic);
+                else if (c.thumb == null) KusaiDraw.box(ctx, c.x + c.w / 2 - 6, c.y + 5 + pic / 2 - 6, 12, 12, 0xFF3A3A3A);
+                else ctx.drawCenteredTextWithShadow(textRenderer, "…", c.x + c.w / 2, c.y + 5 + pic / 2 - 4, 0xFF8C8C8C);
+                tileName(ctx, c.label, c.x, c.y + c.h - 24, c.w, c.selected ? 0xFFFFFFFF : 0xFFCFCFCF);
+                continue;
+            }
             KusaiDraw.box(ctx, c.x, c.y, c.w, c.h, c.selected ? 0xF0FFFFFF : hover ? 0xF0303030 : 0xE0121212);
             if (c.selected && !(tab == Tab.MAIN || tab == Tab.OFF)) KusaiDraw.outline(ctx, c.x, c.y, c.w, c.h, 0xFFFFFFFF);
             if (tab == Tab.MAIN || tab == Tab.OFF) {
-                if (c.item.isEmpty()) ctx.drawCenteredTextWithShadow(textRenderer, "–", c.x + c.w / 2, c.y + (c.h - 8) / 2, c.selected ? 0xFF000000 : 0xFFFFFFFF);
+                if (c.item.isEmpty() && c.label.equals("Shield")) plainShield(ctx, c.x + c.w / 2, c.y + (c.h - 22) / 2, 22);  // tall and thin, so a bit taller than the 16px items to look the same size
+                else if (c.item.isEmpty()) ctx.drawCenteredTextWithShadow(textRenderer, "–", c.x + c.w / 2, c.y + (c.h - 8) / 2, c.selected ? 0xFF000000 : 0xFFFFFFFF);
                 else ctx.drawItem(c.item, c.x + (c.w - 16) / 2, c.y + (c.h - 16) / 2);
                 if (hover) tip = c.label;
             } else {
@@ -210,6 +234,30 @@ public class WardrobeScreen extends Screen {
         boolean hover = mouseX >= bx && mouseX < bx + bw && mouseY >= by && mouseY < by + 18;
         KusaiDraw.box(ctx, bx, by, bw, 18, hover ? 0xF0DDDDDD : 0xF0FFFFFF);
         ctx.drawCenteredTextWithShadow(textRenderer, "Done", bx + bw / 2, by + 5, 0xFF000000);
+    }
+
+    /** The front of the normal Minecraft shield, flat (from its own texture), {@code h} tall and centred on {@code cx}. */
+    private static void plainShield(DrawContext ctx, int cx, int y, int h) {
+        int w = Math.max(1, Math.round(h * 12f / 22f));
+        ctx.drawTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED, net.minecraft.util.Identifier.ofVanilla("textures/entity/shield_base_nopattern.png"),
+                cx - w / 2, y, 1, 1, w, h, 12, 22, 64, 64);
+    }
+
+    /** The whole name under a tile: on two lines when long, a little smaller when even that is not enough. */
+    private void tileName(DrawContext ctx, String name, int x, int y, int w, int color) {
+        float k = 1f;
+        var lines = textRenderer.wrapLines(net.minecraft.text.StringVisitable.plain(name), w - 6);
+        if (lines.size() > 2) { k = 0.75f; lines = textRenderer.wrapLines(net.minecraft.text.StringVisitable.plain(name), (int) ((w - 4) / k)); }
+        int n = Math.min(2, lines.size());
+        var m = ctx.getMatrices();
+        m.pushMatrix();
+        m.translate(x + w / 2f, y + (n == 1 ? 5 : 0));
+        m.scale(k, k);
+        for (int i = 0; i < n; i++) {
+            var line = lines.get(i);
+            ctx.drawTextWithShadow(textRenderer, line, -textRenderer.getWidth(line) / 2, i * 10, color);
+        }
+        m.popMatrix();
     }
 
     @Override

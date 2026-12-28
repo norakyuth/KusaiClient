@@ -40,7 +40,7 @@ public final class OwnerShields {
     static Path dir() { return Dirs.ensure(Dirs.cache().resolve("owner-shields")); }
 
     /** Loads the copy on disk now, then checks GitHub for changes in the background. */
-    public static void start() {
+    public static void start(Runnable onChange) {
         try {
             Path saved = dir().resolve("shields.json");
             if (Files.exists(saved)) list = decode(Files.readString(saved), false);
@@ -53,11 +53,12 @@ public final class OwnerShields {
                 if (r.status() == 404) {
                     list = List.of();
                     Files.deleteIfExists(dir().resolve("shields.json"));
-                    return;
+                } else {
+                    if (!r.ok()) throw new IOException("HTTP " + r.status());
+                    list = decode(r.body(), true);
+                    Files.writeString(dir().resolve("shields.json"), r.body(), StandardCharsets.UTF_8);
                 }
-                if (!r.ok()) throw new IOException("HTTP " + r.status());
-                list = decode(r.body(), true);
-                Files.writeString(dir().resolve("shields.json"), r.body(), StandardCharsets.UTF_8);
+                if (onChange != null) javax.swing.SwingUtilities.invokeLater(onChange);
             } catch (Exception e) {
                 System.err.println("Could not check the owner's shields: " + e);
             }
@@ -167,5 +168,69 @@ public final class OwnerShields {
         g.dispose();
         ImageIO.write(strip, "png", dest.toFile());
         return new int[]{frames.size(), frames.size() > 1 ? Math.max(20, delay) : 0};
+    }
+
+    /** Moving pictures for a shield's tile in Capes &amp; Skins. */
+    public record Preview(BufferedImage[] frames, int ms) {}
+
+    private static final java.util.Map<String, Preview> PREVIEWS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The shield's frames, cut to the shield's shape and made {@code w} x {@code h} (kept after the first time). */
+    public static Preview preview(Shield s, int w, int h) {
+        try {
+            String key = s.id() + "@" + Files.size(s.file()) + "@" + w;
+            Preview p = PREVIEWS.get(key);
+            if (p != null) return p;
+            List<BufferedImage> frames = new ArrayList<>();
+            int delay = OwnerCapes.readFrames(Files.readAllBytes(s.file()), frames);
+            if (frames.size() > MAX_FRAMES) {
+                List<BufferedImage> fewer = new ArrayList<>();
+                double step = frames.size() / (double) MAX_FRAMES;
+                for (int i = 0; i < MAX_FRAMES; i++) fewer.add(frames.get((int) (i * step)));
+                delay = (int) Math.round(delay * step);
+                frames = fewer;
+            }
+            BufferedImage[] out = new BufferedImage[frames.size()];
+            for (int i = 0; i < out.length; i++) {
+                BufferedImage f = frames.get(i), img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+                Graphics2D g = img.createGraphics();
+                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+                double k = Math.max(w / (double) f.getWidth(), h / (double) f.getHeight());
+                int dw = (int) Math.ceil(f.getWidth() * k), dh = (int) Math.ceil(f.getHeight() * k);
+                g.drawImage(f, (w - dw) / 2, (h - dh) / 2, dw, dh, null);
+                g.dispose();
+                out[i] = img;
+            }
+            p = new Preview(out, Math.max(20, delay));
+            PREVIEWS.put(key, p);
+            return p;
+        } catch (Exception e) {
+            System.err.println("[KusaiClient] Could not preview shield " + s.id() + ": " + e);
+            return null;
+        }
+    }
+
+    /** The normal Minecraft shield (iron rim, oak planks), flat, for the "Normal shield" tile. */
+    public static BufferedImage plainShield(int w, int h) {
+        BufferedImage img = new BufferedImage(12, 22, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < 22; y++)
+            for (int x = 0; x < 12; x++) {
+                boolean rim = x == 0 || x == 11 || y == 0 || y == 21;
+                int c;
+                if (rim) c = (x + y) % 3 == 0 ? 0xFF9EA3A8 : 0xFF7F858B;
+                else {
+                    boolean seam = x == 4 || x == 8;
+                    int shade = ((x * 7 + y * 3) % 5) * 6;
+                    c = seam ? 0xFF4E3820 : (0xFF000000 | Math.min(255, 0x7A + shade - 10) << 16 | Math.min(255, 0x58 + shade / 2) << 8 | 0x33);
+                }
+                img.setRGB(x, y, c);
+            }
+        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = out.createGraphics();
+        int dw = Math.round(h * 12f / 22f);
+        g.drawImage(img, (w - dw) / 2, 0, dw, h, null);   // nearest neighbour keeps the pixel look
+        g.dispose();
+        return out;
     }
 }

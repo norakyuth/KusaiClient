@@ -18,6 +18,8 @@ public class Settings {
     public boolean closeOnLaunch = false;
     public boolean showSnapshots = false;
     public String selectedCape = "kusai";
+    /** The shield style picked in Capes & Skins or the game's Wardrobe ("none" = the normal shield). */
+    public String selectedShield = "none";
     public String avatarAnim = "idle";
     public boolean launcherIntro = true;     // cinematic avatar intro on the Play page        // launcher 3D avatar animation
     public String language = "en";

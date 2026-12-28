@@ -23,8 +23,11 @@ public final class CosmeticsManager {
         Path anim = dir.resolve("cape_anim.txt"); // "frames milliseconds" when cape.png is an animation strip
         Files.deleteIfExists(anim);
         takeChoiceFromGame(dir);
+        takeShieldChoiceFromGame(dir);
         writeWardrobe(dir);
         OwnerShields.writeToGame(dir);
+        try { Files.writeString(dir.resolve("shield_id.txt"), Settings.get().selectedShield == null ? "none" : Settings.get().selectedShield); }
+        catch (IOException e) { System.err.println("[KusaiClient] Could not set the shield: " + e); }
         String sel = Settings.get().selectedCape;
         Files.writeString(dir.resolve("cape_id.txt"), sel == null ? "none" : sel);
         if (sel == null || sel.equals("none")) {
@@ -54,6 +57,40 @@ public final class CosmeticsManager {
     }
 
     /** A cape picked in the game's Wardrobe becomes the launcher's choice too. */
+    /** Picks made in the game's Wardrobe since the last look become the launcher's picks (shown in Capes &amp; Skins). */
+    public static void syncFromGame() {
+        try {
+            var inst = Settings.get().instance();
+            if (inst == null) return;
+            Path dir = inst.dir().resolve("kusai");
+            if (!Files.isDirectory(dir)) return;
+            takeChoiceFromGame(dir);
+            takeShieldChoiceFromGame(dir);
+        } catch (Exception ignored) {}
+    }
+
+    /** A pick made in the launcher wins over an older one from the game. */
+    public static void forgetGamePick(String kind) {
+        try {
+            var inst = Settings.get().instance();
+            if (inst != null) Files.deleteIfExists(inst.dir().resolve("kusai").resolve(kind + "_choice.txt"));
+        } catch (Exception ignored) {}
+    }
+
+    /** A shield style picked in the game's Wardrobe becomes the launcher's choice too. */
+    private static void takeShieldChoiceFromGame(Path dir) {
+        Path f = dir.resolve("shield_choice.txt");
+        try {
+            if (!Files.exists(f)) return;
+            String id = Files.readString(f).trim();
+            Files.deleteIfExists(f);
+            if (!id.isEmpty()) {
+                Settings.get().selectedShield = id;
+                Settings.get().save();
+            }
+        } catch (IOException ignored) {}
+    }
+
     private static void takeChoiceFromGame(Path dir) {
         Path f = dir.resolve("cape_choice.txt");
         try {

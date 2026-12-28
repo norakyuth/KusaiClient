@@ -66,6 +66,7 @@ public final class Shields {
     public static void wear(Entry entry) {
         try {
             Files.writeString(dir().resolve("shield_id.txt"), entry == null ? "none" : entry.id());
+            Files.writeString(dir().resolve("shield_choice.txt"), entry == null ? "none" : entry.id()); // the launcher picks it up
         } catch (Exception ignored) {}
         apply(MinecraftClient.getInstance(), entry);
     }

@@ -223,6 +223,11 @@ public final class Avatar {
 
     private static final java.util.List<String> HAND_ITEM_BREAKERS = java.util.List.of("shieldstatus");
 
+    /** False when another mod crashes while a shield is drawn on a menu (ShieldStatus needs a world): draw an icon instead. */
+    public static boolean shieldItemSafe() {
+        return HAND_ITEM_BREAKERS.stream().noneMatch(net.fabricmc.loader.api.FabricLoader.getInstance()::isModLoaded);
+    }
+
     public static ItemStack stack(String id) {
         if (id == null || id.isEmpty()) return ItemStack.EMPTY;
         var item = Registries.ITEM.get(Identifier.ofVanilla(id));

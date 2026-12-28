@@ -18,6 +18,7 @@ import java.util.stream.Stream;
 public class CosmeticsPanel extends JPanel {
     private final MainFrame frame;
     private final JPanel capeGrid = new JPanel(new WrapLayout(FlowLayout.LEFT, 10, 10));
+    private final JPanel shieldGrid = new JPanel(new WrapLayout(FlowLayout.LEFT, 10, 10));
     private final AvatarView skinPreview = new AvatarView(250, 300);
     private final JComboBox<AvatarView.Anim> animBox = new JComboBox<>(AvatarView.Anim.values());
     private final JLabel avatarPreview = new JLabel();
@@ -35,13 +36,33 @@ public class CosmeticsPanel extends JPanel {
         capes.setLayout(new BorderLayout(0, 10));
         JPanel capeHead = new JPanel(new BorderLayout());
         capeHead.setOpaque(false);
-        capeHead.add(Ui.heading("Capes"), BorderLayout.WEST);
         JButton upload = Ui.button("Upload your own cape…", "plus");
         upload.addActionListener(e -> uploadCape());
         capeHead.add(upload, BorderLayout.EAST);
         capes.add(capeHead, BorderLayout.NORTH);
         capeGrid.setOpaque(false);
-        capes.add(Ui.scroll(capeGrid), BorderLayout.CENTER);
+        shieldGrid.setOpaque(false);
+        CardLayout cards = new CardLayout();
+        JPanel lists = new JPanel(cards);
+        lists.setOpaque(false);
+        lists.add(Ui.scroll(capeGrid), "capes");
+        lists.add(Ui.scroll(shieldGrid), "shields");
+        capes.add(lists, BorderLayout.CENTER);
+        // Capes | Shields: the same picture tiles for both
+        JPanel tabs = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        tabs.setOpaque(false);
+        ButtonGroup group = new ButtonGroup();
+        for (String[] t : new String[][]{{"Capes", "capes"}, {"Shields", "shields"}}) {
+            JToggleButton tb = new JToggleButton(Ui.tr(t[0]));
+            tb.setFont(tb.getFont().deriveFont(Font.BOLD, 15f));
+            tb.setFocusPainted(false);
+            tb.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            tb.setSelected(t[1].equals("capes"));
+            tb.addActionListener(e -> { cards.show(lists, t[1]); upload.setVisible(t[1].equals("capes")); });
+            group.add(tb);
+            tabs.add(tb);
+        }
+        capeHead.add(tabs, BorderLayout.WEST);
 
         JPanel skin = Ui.card();
         skin.setLayout(new BorderLayout(0, 10));
@@ -136,7 +157,9 @@ public class CosmeticsPanel extends JPanel {
 
     public void refresh() {
         refreshing = true;
+        CosmeticsManager.syncFromGame();
         buildCapes();
+        buildShields();
         Account a = Settings.get().account();
         accountName.setText(a == null ? Ui.tr("No account yet") : a.username);
         model.setSelectedIndex(a != null && "slim".equals(a.skinModel) ? 1 : 0);
@@ -189,20 +212,84 @@ public class CosmeticsPanel extends JPanel {
     }
 
     private JComponent tile(String id, String name, BufferedImage img, boolean selected) {
-        JToggleButton b = new JToggleButton(name, img == null ? Icons.of("stop", 40, Theme.BORDER) : new ImageIcon(img));
-        b.setSelected(selected);
-        b.setVerticalTextPosition(SwingConstants.BOTTOM);
-        b.setHorizontalTextPosition(SwingConstants.CENTER);
-        b.setPreferredSize(new Dimension(112, 150));
-        b.setFocusPainted(false);
-        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        if (selected) b.setBorder(BorderFactory.createLineBorder(Color.WHITE, 2, true));
-        b.addActionListener(e -> {
+        return tile(name, img, selected, () -> {
+            CosmeticsManager.forgetGamePick("cape");
             Settings.get().selectedCape = id;
             Settings.get().save();
             refresh();
         });
+    }
+
+    /** A picture tile with the whole name under it (two lines when it is long). */
+    private JComponent tile(String name, BufferedImage img, boolean selected, Runnable pick) {
+        JToggleButton b = new JToggleButton("", img == null ? Icons.of("stop", 40, Theme.BORDER) : new ImageIcon(img));
+        b.setText(twoLines(name, b.getFontMetrics(b.getFont()), 98));
+        b.setToolTipText(name);
+        b.setSelected(selected);
+        b.setVerticalTextPosition(SwingConstants.BOTTOM);
+        b.setHorizontalTextPosition(SwingConstants.CENTER);
+        b.setPreferredSize(new Dimension(112, 164));
+        b.setFocusPainted(false);
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        if (selected) b.setBorder(BorderFactory.createLineBorder(Color.WHITE, 2, true));
+        b.addActionListener(e -> pick.run());
         return b;
+    }
+
+    /** The whole name, centred, broken between words onto a second line when it is too wide. */
+    private static String twoLines(String name, FontMetrics fm, int width) {
+        java.util.function.Function<String, String> esc = t -> t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        if (fm.stringWidth(name) <= width) return "<html><center>" + esc.apply(name) + "</center></html>";
+        String[] words = name.split(" ");
+        StringBuilder a = new StringBuilder();
+        int i = 0;
+        while (i < words.length && (a.length() == 0 || fm.stringWidth(a + " " + words[i]) <= width)) {
+            if (a.length() > 0) a.append(' ');
+            a.append(words[i++]);
+        }
+        String rest = String.join(" ", java.util.Arrays.copyOfRange(words, i, words.length));
+        return "<html><center>" + esc.apply(a.toString()) + (rest.isEmpty() ? "" : "<br>" + esc.apply(rest)) + "</center></html>";
+    }
+
+    private final java.util.List<Timer> shieldTimers = new java.util.ArrayList<>();
+
+    /** Shield styles from the owner website; the pick goes to the game at the next start. */
+    private void buildShields() {
+        shieldTimers.forEach(Timer::stop);
+        shieldTimers.clear();
+        shieldGrid.removeAll();
+        String sel = Settings.get().selectedShield == null ? "none" : Settings.get().selectedShield;
+        Runnable none = () -> { CosmeticsManager.forgetGamePick("shield"); Settings.get().selectedShield = "none"; Settings.get().save(); buildShields(); };
+        shieldGrid.add(tile("Normal shield", dev.kusai.launcher.cosmetics.OwnerShields.plainShield(54, 100), "none".equals(sel), none));
+        var list = dev.kusai.launcher.cosmetics.OwnerShields.list();
+        for (var sh : list) {
+            JComponent t = tile(sh.name(), null, sh.id().equals(sel), () -> {
+                CosmeticsManager.forgetGamePick("shield");
+                Settings.get().selectedShield = sh.id();
+                Settings.get().save();
+                buildShields();
+            });
+            shieldGrid.add(t);
+            if (t instanceof AbstractButton b) {
+                b.setIcon(new ImageIcon(new BufferedImage(54, 100, BufferedImage.TYPE_INT_ARGB)));
+                Ui.async(this, () -> dev.kusai.launcher.cosmetics.OwnerShields.preview(sh, 54, 100), p -> {
+                    if (p == null || p.frames().length == 0) return;
+                    b.setIcon(new ImageIcon(p.frames()[0]));
+                    if (p.frames().length > 1) {      // play the animation in the tile
+                        int[] k = {0};
+                        Timer tm = new Timer(p.ms(), e -> { if (b.isShowing()) b.setIcon(new ImageIcon(p.frames()[k[0]++ % p.frames().length])); });
+                        tm.start();
+                        shieldTimers.add(tm);
+                    }
+                });
+            }
+        }
+        if (list.isEmpty()) {
+            JLabel empty = Ui.muted("No shield styles yet. They appear here when the owner adds them.");
+            shieldGrid.add(empty);
+        }
+        shieldGrid.revalidate();
+        shieldGrid.repaint();
     }
 
     private void uploadCape() {
@@ -210,6 +297,7 @@ public class CosmeticsPanel extends JPanel {
         if (f == null) return;
         try {
             Path p = CosmeticsManager.importCape(f.toPath());
+            CosmeticsManager.forgetGamePick("cape");
             Settings.get().selectedCape = "custom:" + p.toAbsolutePath();
             Settings.get().save();
             refresh();

@@ -38,7 +38,7 @@ public class MainFrame extends JFrame {
         cosmetics = new CosmeticsPanel(this);
         // capes the owner publishes on the owner website show in Capes & Skins
         dev.kusai.launcher.cosmetics.OwnerCapes.start(cosmetics::refresh);
-        dev.kusai.launcher.cosmetics.OwnerShields.start();
+        dev.kusai.launcher.cosmetics.OwnerShields.start(cosmetics::refresh);
         accounts = new AccountsPanel(this);
         servers = new ServersPanel(this);
         settings = new SettingsPanel(this);
