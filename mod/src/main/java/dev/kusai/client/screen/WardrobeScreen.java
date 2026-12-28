@@ -23,7 +23,7 @@ public class WardrobeScreen extends Screen {
     private double lastDragX;
     private int scroll;
 
-    private enum Tab {
+    public enum Tab {
         ANIMATION("Animation", "play"), MAIN("Main hand", "sword"), OFF("Off hand", "shield"), ARMOR("Armour", "armor"), CAPE("Cape", "hanger"), SHIELD("Shield", "shield"), SKIN("Options", "gear");
         final String label, icon;
         Tab(String label, String icon) { this.label = label; this.icon = icon; }
@@ -36,6 +36,12 @@ public class WardrobeScreen extends Screen {
     public WardrobeScreen(Screen parent) {
         super(Text.literal("Avatar"));
         this.parent = parent;
+    }
+
+    /** Opens straight on one tab, e.g. the Cape or Shield list. */
+    public WardrobeScreen(Screen parent, Tab start) {
+        this(parent);
+        this.tab = start;
     }
 
     private int panelX() { return width / 2 - 10; }

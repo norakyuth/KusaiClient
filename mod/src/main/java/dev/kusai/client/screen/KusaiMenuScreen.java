@@ -433,6 +433,14 @@ public class KusaiMenuScreen extends Screen {
                 toggle("Thunder in KusaiClient menus", "A rumble with the menu lightning", () -> cfg.thunderSound, v -> cfg.thunderSound = v);
             }
             case COSMETICS -> {
+                choice("Cape", "The cape you wear", KusaiMenuScreen::capeName,
+                        () -> stepCape(-1), () -> stepCape(1));
+                button("All capes", "See every cape on your avatar and pick one", "Choose…",
+                        () -> client.setScreen(new WardrobeScreen(this, WardrobeScreen.Tab.CAPE)));
+                choice("Shield", "The style on your shield", KusaiMenuScreen::shieldName,
+                        () -> stepShield(-1), () -> stepShield(1));
+                button("All shields", "See every shield on your avatar and pick one", "Choose…",
+                        () -> client.setScreen(new WardrobeScreen(this, WardrobeScreen.Tab.SHIELD)));
                 toggle("Show cape", "The free cape you picked in the launcher", () -> cfg.showCape, v -> cfg.showCape = v);
                 toggle("Physics cape", "Capes bend and wave like real cloth", () -> cfg.physicsCape, v -> cfg.physicsCape = v);
                 toggle("Show custom skin", "The skin you set in the launcher", () -> cfg.showCustomSkin, v -> cfg.showCustomSkin = v);
@@ -504,6 +512,41 @@ public class KusaiMenuScreen extends Screen {
         r.prev = () -> change.accept(value.getAsInt() - step);
         r.next = () -> change.accept(value.getAsInt() + step);
         rows.add(r);
+    }
+
+    // ---------- cape and shield pickers (Cosmetics page) ----------
+    private static String trim(String n) { return n.length() > 18 ? n.substring(0, 17) + "…" : n; }
+
+    private static String capeName() {
+        String id = Cosmetics.currentId();
+        for (var e : Cosmetics.wardrobe()) if (e.id().equals(id)) return trim(e.name());
+        return "No cape";
+    }
+
+    private static void stepCape(int d) {
+        var list = Cosmetics.wardrobe();
+        if (list.isEmpty()) return;
+        String id = Cosmetics.currentId();
+        int at = -1;                                   // -1 = no cape
+        for (int i = 0; i < list.size(); i++) if (list.get(i).id().equals(id)) at = i;
+        int next = Math.floorMod(at + 1 + d, list.size() + 1) - 1;
+        Cosmetics.wear(next < 0 ? null : list.get(next));
+    }
+
+    private static String shieldName() {
+        String id = dev.kusai.client.cosmetics.Shields.currentId();
+        for (var e : dev.kusai.client.cosmetics.Shields.list()) if (e.id().equals(id)) return trim(e.name());
+        return dev.kusai.client.cosmetics.Shields.list().isEmpty() ? "None yet" : "Normal shield";
+    }
+
+    private static void stepShield(int d) {
+        var list = dev.kusai.client.cosmetics.Shields.list();
+        if (list.isEmpty()) return;
+        String id = dev.kusai.client.cosmetics.Shields.currentId();
+        int at = -1;                                   // -1 = the normal shield
+        for (int i = 0; i < list.size(); i++) if (list.get(i).id().equals(id)) at = i;
+        int next = Math.floorMod(at + 1 + d, list.size() + 1) - 1;
+        dev.kusai.client.cosmetics.Shields.wear(next < 0 ? null : list.get(next));
     }
 
     private void choice(String name, String desc, java.util.function.Supplier<String> value, Runnable prev, Runnable next) {
@@ -596,8 +639,8 @@ public class KusaiMenuScreen extends Screen {
         return n;
     }
 
-    /** Height of one sidebar item, smaller on small screens so all eight fit. */
-    private int navH() { return Math.max(22, Math.min(36, (ph - 46 - 44) / 7 - 2)); }
+    /** Height of one sidebar item, smaller on small screens so all eight always fit (short items put the icon beside the label). */
+    private int navH() { return Math.max(12, Math.min(36, (ph - 70) / 8)); }
 
     private static boolean in(double mx, double my, int x, int y, int w, int h) {
         return mx >= x && mx < x + w && my >= y && my < y + h;
@@ -720,11 +763,20 @@ public class KusaiMenuScreen extends Screen {
             }
             else if (hover) KusaiDraw.box(ctx, px + 5, n.y, side - 10, nh, 0x16FFFFFF);
             int col = sel || hover ? 0xFFFFFFFF : 0xFF9A9A9A;
-            int is = nh >= 30 ? 14 : 11;
-            KusaiDraw.icon(ctx, n.icon, px + side / 2 - is / 2, n.y + 3, is, col);
-            String label = textRenderer.trimToWidth(n.label, side - 6);
-            ctx.drawCenteredTextWithShadow(textRenderer, label, px + side / 2, n.y + nh - 10, col);
-            if (n.page == Page.MODS) {
+            if (nh >= 22) {
+                int is = nh >= 30 ? 14 : 11;
+                KusaiDraw.icon(ctx, n.icon, px + side / 2 - is / 2, n.y + 3, is, col);
+                String label = textRenderer.trimToWidth(n.label, side - 6);
+                ctx.drawCenteredTextWithShadow(textRenderer, label, px + side / 2, n.y + nh - 10, col);
+            } else {                       // short item: icon beside the label, on one line
+                int is = 9, tw = textRenderer.getWidth(n.label);
+                boolean withIcon = is + 3 + tw <= side - 12;      // no room: the whole word matters more than the icon
+                String label = textRenderer.trimToWidth(n.label, side - 8);
+                int w = (withIcon ? is + 3 : 0) + textRenderer.getWidth(label), x = px + side / 2 - w / 2;
+                if (withIcon) KusaiDraw.icon(ctx, n.icon, x, n.y + (nh - is) / 2, is, col);
+                ctx.drawTextWithShadow(textRenderer, label, x + (withIcon ? is + 3 : 0), n.y + (nh - 8) / 2 + 1, col);
+            }
+            if (n.page == Page.MODS && nh >= 22) {
                 String c = String.valueOf(mods.size());
                 ctx.drawText(textRenderer, c, px + side - 8 - textRenderer.getWidth(c), n.y + 2, 0xFF8A8A8A, false);
             }
