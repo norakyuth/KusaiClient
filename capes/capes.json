@@ -1,6 +1,14 @@
 {
   "capes": [
     {
+      "file": "Crimson-Eclipse-my7binkj.gif",
+      "name": "Crimson Eclipse",
+      "animated": true,
+      "layout": false,
+      "size": 3527027,
+      "added": "2026-12-28"
+    },
+    {
       "file": "Frost-Rune-my7bi480.gif",
       "name": "Frost Rune",
       "animated": true,
