@@ -1,6 +1,14 @@
 {
   "capes": [
     {
+      "file": "Frost-Rune-my7bi480.gif",
+      "name": "Frost Rune",
+      "animated": true,
+      "layout": false,
+      "size": 3987290,
+      "added": "2026-12-28"
+    },
+    {
       "file": "Phoenix-Blaze-my7bhr9c.gif",
       "name": "Phoenix Blaze",
       "animated": true,
