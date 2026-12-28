@@ -24,6 +24,7 @@ public final class CosmeticsManager {
         Files.deleteIfExists(anim);
         takeChoiceFromGame(dir);
         writeWardrobe(dir);
+        OwnerShields.writeToGame(dir);
         String sel = Settings.get().selectedCape;
         Files.writeString(dir.resolve("cape_id.txt"), sel == null ? "none" : sel);
         if (sel == null || sel.equals("none")) {

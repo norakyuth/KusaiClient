@@ -24,7 +24,7 @@ public class WardrobeScreen extends Screen {
     private int scroll;
 
     private enum Tab {
-        ANIMATION("Animation", "play"), MAIN("Main hand", "sword"), OFF("Off hand", "shield"), ARMOR("Armour", "armor"), CAPE("Cape", "hanger"), SKIN("Options", "gear");
+        ANIMATION("Animation", "play"), MAIN("Main hand", "sword"), OFF("Off hand", "shield"), ARMOR("Armour", "armor"), CAPE("Cape", "hanger"), SHIELD("Shield", "shield"), SKIN("Options", "gear");
         final String label, icon;
         Tab(String label, String icon) { this.label = label; this.icon = icon; }
     }
@@ -93,6 +93,25 @@ public class WardrobeScreen extends Screen {
                 }
                 if (list.isEmpty())
                     cells.add(new Cell(px, top + 22, pw, 20, "Start the game from the launcher to get your capes", ItemStack.EMPTY, false, () -> {}));
+            }
+            case SHIELD -> {
+                var list = dev.kusai.client.cosmetics.Shields.list();
+                String cur = dev.kusai.client.cosmetics.Shields.currentId();
+                int cw = (pw - 6) / 2;
+                Runnable hold = () -> {   // so you can see it on the avatar
+                    if (!"shield".equals(cfg.avatarOffHand) && !"shield".equals(cfg.avatarMainHand)) { cfg.avatarOffHand = "shield"; save(); }
+                };
+                cells.add(new Cell(px, top, cw, 20, "Normal shield", ItemStack.EMPTY, cur.equals("none"),
+                        () -> { dev.kusai.client.cosmetics.Shields.wear(null); hold.run(); }));
+                int i = 1;
+                for (var e : list) {
+                    int cx = px + (i % 2) * (cw + 6), cy = top + (i / 2) * 22;
+                    cells.add(new Cell(cx, cy, cw, 20, textRenderer.trimToWidth(e.name(), cw - 12), ItemStack.EMPTY, e.id().equals(cur),
+                            () -> { dev.kusai.client.cosmetics.Shields.wear(e); hold.run(); }));
+                    i++;
+                }
+                if (list.isEmpty())
+                    cells.add(new Cell(px, top + 22, pw, 20, "No shield styles yet", ItemStack.EMPTY, false, () -> {}));
             }
             case SKIN -> {
                 cells.add(new Cell(px, top, pw, 20, (cfg.showCape ? "Cape: ON" : "Cape: OFF"), ItemStack.EMPTY, cfg.showCape,

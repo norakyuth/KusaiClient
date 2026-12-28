@@ -120,6 +120,7 @@ label{display:block;color:var(--mute);font-size:13px;font-weight:600;margin-bott
     <button class="nav on" data-page="overview" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Players</button>
     <button class="nav" data-page="packs" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M13 5 7 13h4l-1 6 7-9h-4l1-5z" fill="currentColor"/></svg>Kusai Packs</button>
     <button class="nav" data-page="capes" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 3h8l3 4-2 14H7L5 7z"/><path d="M13 8l-3 5h3l-1 4 3-5h-3z" fill="currentColor"/></svg>Capes</button>
+    <button class="nav" data-page="shields" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M13 7l-3 5h3l-1 4 3-5h-3z" fill="currentColor"/></svg>Shields</button>
     <button class="nav" data-page="news" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10h5l10-6v16L8 14H3z"/><path d="m8 14 2 6"/></svg>Announcements</button>
     <button class="nav" data-page="settings" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</button>
     <div class="grow"></div>
@@ -241,6 +242,38 @@ label{display:block;color:var(--mute);font-size:13px;font-weight:600;margin-bott
       </div>
     </section>
 
+    <!-- SHIELDS -->
+    <section id="shields" class="page hidden">
+      <div class="top">
+        <div><h1>Shields</h1><p>Shield styles players can pick in the game's <b>Wardrobe → Shield</b>. Your picture is painted on the front of their shield, inside the normal rim.</p></div>
+        <div class="btns"><button class="btn" id="sReload" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Refresh</button></div>
+      </div>
+      <div class="cards">
+        <div class="stat hi"><span>Shield styles</span><b id="sCount">…</b><small>players can use these</small></div>
+        <div class="stat"><span>Animated</span><b id="sAnim">…</b><small>moving GIF shields</small></div>
+        <div class="stat"><span>Largest allowed</span><b>10 MB</b><small>per shield</small></div>
+      </div>
+      <div class="table"><table>
+        <thead><tr><th>Shield</th><th>Name</th><th>Kind</th><th>Size</th><th>Added</th><th>Status</th><th></th></tr></thead>
+        <tbody id="sRows"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+      </table></div>
+      <div id="sListMsg" class="msg"></div>
+
+      <div class="panel">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V7M7 12l5-5 5 5M4 4h16"/></svg>Add a shield style</h2>
+        <p>A <b>PNG, JPG or GIF</b>. An animated GIF becomes an animated shield. The front of a shield is twice as tall as it is wide (for example 200 × 400): a picture of that shape fits best; other shapes are cut at the edges.</p>
+        <div id="sDrop" class="drop" tabindex="0" role="button" aria-label="Choose a shield picture"><b>Choose a picture</b> or drop it here<br><span id="sPicked">No picture chosen</span></div>
+        <input id="sFile" type="file" accept=".png,.jpg,.jpeg,.gif,image/png,image/jpeg,image/gif" class="hidden">
+        <div id="sPreviewRow" class="hidden" style="display:flex;gap:16px;align-items:center;margin:0 0 14px">
+          <div style="width:92px;height:172px;border-radius:12px 12px 40px 40px;overflow:hidden;background:#111;box-shadow:0 0 0 5px #8a8f96,0 0 0 6px var(--line2)"><img id="sPreview" alt="Shield preview" style="width:100%;height:100%;object-fit:cover"></div>
+          <div id="sKind" class="hint" style="color:var(--mute);font-size:13px"></div>
+        </div>
+        <label for="sName">Name players will see</label>
+        <div class="field"><input id="sName" type="text" maxlength="40" placeholder="My Shield"><button id="sUpload" class="btn main" type="button">Upload</button></div>
+        <div id="sMsg" class="msg" role="status"></div>
+      </div>
+    </section>
+
     <!-- ANNOUNCEMENTS -->
     <section id="news" class="page hidden">
       <div class="top"><div><h1>Announcements</h1><p>A message that pops up for every player the next time they open the launcher.</p></div></div>
@@ -295,7 +328,7 @@ async function sha256(t) {
 function unlock() {
   $('gate').classList.add('hidden'); $('app').classList.remove('hidden');
   $('tok').value = localStorage.getItem('kusaiOwnerToken') || '';
-  keyNote(); stats(); load(); loadNews(); loadCapes();
+  keyNote(); stats(); load(); loadNews(); loadCapes(); loadShields();
   timer = setInterval(stats, 5 * 60000);
 }
 $('pwForm').onsubmit = async e => {
@@ -464,10 +497,10 @@ $('saveTok').onclick = async () => {
     if (j.permissions && !j.permissions.push) throw new Error('This key can read ' + REPO + ' but can\'t change it.');
     localStorage.setItem('kusaiOwnerToken', token());
     say('tokMsg', '✔ Key works and is saved in this browser.');
-    keyNote(); load(); loadCapes();
+    keyNote(); load(); loadCapes(); loadShields();
   } catch (e) { say('tokMsg', e.message, true); }
 };
-$('clearTok').onclick = () => { localStorage.removeItem('kusaiOwnerToken'); $('tok').value = ''; keyNote(); say('tokMsg', 'Key removed from this browser.'); load(); loadCapes(); };
+$('clearTok').onclick = () => { localStorage.removeItem('kusaiOwnerToken'); $('tok').value = ''; keyNote(); say('tokMsg', 'Key removed from this browser.'); load(); loadCapes(); loadShields(); };
 
 async function load() {
   say('listMsg', '');
@@ -690,6 +723,105 @@ $('cUpload').onclick = async () => {
     capeChosen = null; $('cPicked').textContent = 'No picture chosen'; $('cName').value = ''; $('cFile').value = ''; $('cPreviewRow').classList.add('hidden');
     loadCapes();
   } catch (e) { say('cMsg', e.message, true); }
+  btn.disabled = false;
+};
+
+/* ---------- shields ---------- */
+let shieldList = [], shieldChosen = null;
+async function readShields() {
+  const { sha, data } = await readFile('shields/shields.json');
+  const d = data && typeof data === 'object' ? data : {};
+  if (!Array.isArray(d.shields)) d.shields = [];
+  return { sha, data: d };
+}
+async function writeShields(change, message) {
+  const { data } = await readShields();
+  change(data);
+  await putJson('shields/shields.json', data, message);
+}
+async function loadShields() {
+  say('sListMsg', '');
+  try {
+    if (token()) shieldList = (await readShields()).data.shields;
+    else {
+      const r = await fetch('https://raw.githubusercontent.com/' + REPO + '/main/shields/shields.json?t=' + Date.now());
+      shieldList = r.ok ? ((await r.json()).shields || []) : [];
+      say('sListMsg', 'Add your GitHub key in Settings to add or delete shields.');
+    }
+  } catch (e) { shieldList = []; say('sListMsg', e.message, true); }
+  $('sCount').textContent = num(shieldList.length);
+  $('sAnim').textContent = num(shieldList.filter(c => c.animated).length);
+  const body = $('sRows'); body.textContent = '';
+  if (!shieldList.length) { const tr = el('tr'); const td = el('td', 'empty', 'No shield styles yet. Add one below.'); td.colSpan = 7; tr.append(td); body.append(tr); return; }
+  const trash = '<svg viewBox="0 0 24 24" fill="none" stroke="#ff7a7a" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M6 6l1 15h10l1-15M10 3h4"/></svg>';
+  for (const c of shieldList) {
+    const tr = el('tr');
+    const t0 = el('td'); const box = el('div'); box.style.cssText = 'width:34px;height:64px;border-radius:5px 5px 14px 14px;overflow:hidden;background:#111;box-shadow:0 0 0 2px #8a8f96';
+    const img = el('img'); img.alt = ''; img.loading = 'lazy'; img.src = 'https://raw.githubusercontent.com/' + REPO + '/main/shields/' + encodeURIComponent(c.file) + '?t=' + (c.added || '');
+    img.style.cssText = 'width:100%;height:100%;object-fit:cover'; box.append(img); t0.append(box);
+    const t1 = el('td'); t1.append(el('b', null, c.name || c.file));
+    const t2 = el('td'); t2.append(el('span', 'pill', c.animated ? 'Animated' : 'Still'));
+    const t5 = el('td'); t5.append(el('span', 'pill live', '● Live'));
+    const t6 = el('td'); const del = el('button', 'icon'); del.type = 'button'; del.title = 'Delete'; del.setAttribute('aria-label', 'Delete ' + (c.name || c.file));
+    del.innerHTML = trash; del.onclick = () => removeShield(c, del); t6.append(del);
+    tr.append(t0, t1, t2, el('td', null, mb(c.size || 0)), el('td', null, c.added || '—'), t5, t6);
+    body.append(tr);
+  }
+}
+$('sReload').onclick = loadShields;
+async function removeShield(c, btn) {
+  if (!token()) { say('sListMsg', 'Add your GitHub key in Settings first.', true); return; }
+  if (!confirm('Delete the shield "' + (c.name || c.file) + '" for every player?')) return;
+  btn.disabled = true; say('sListMsg', 'Deleting…');
+  try {
+    const f = await gh('shields/' + encodeURIComponent(c.file));
+    if (f) await gh('shields/' + encodeURIComponent(c.file), { method: 'DELETE', body: JSON.stringify({ message: 'Remove shield ' + c.file, sha: f.sha }) });
+    await writeShields(d => { d.shields = d.shields.filter(x => x.file !== c.file); }, 'Remove shield ' + c.file);
+    say('sListMsg', '✔ Deleted "' + (c.name || c.file) + '". It leaves the game the next time players open the launcher.');
+    loadShields();
+  } catch (e) { btn.disabled = false; say('sListMsg', e.message, true); }
+}
+async function pickShield(f) {
+  if (!f) return;
+  if (!/\.(png|jpe?g|gif)$/i.test(f.name)) { say('sMsg', 'Pick a PNG, JPG or GIF picture.', true); return; }
+  if (f.size > CAPE_MAX) { say('sMsg', 'This picture is ' + mb(f.size) + '. Shields can be up to 10 MB.', true); return; }
+  const url = URL.createObjectURL(f);
+  const img = new Image();
+  try { await new Promise((ok, bad) => { img.onload = ok; img.onerror = () => bad(new Error('This file is not a picture the browser can open.')); img.src = url; }); }
+  catch (e) { say('sMsg', e.message, true); return; }
+  const animated = /\.gif$/i.test(f.name) && gifFrames(new Uint8Array(await f.arrayBuffer())) > 1;
+  shieldChosen = { f, animated };
+  $('sPicked').textContent = f.name + ' · ' + mb(f.size);
+  $('sPreview').src = url;
+  $('sPreviewRow').classList.remove('hidden');
+  const r = img.naturalHeight / img.naturalWidth;
+  $('sKind').textContent = img.naturalWidth + ' × ' + img.naturalHeight + ' · ' + (animated ? 'animated GIF' : 'still picture') + ' · ' +
+    (Math.abs(r - 2) < 0.25 ? 'Good shape: it fills the shield.' : 'The shield is 1:2, so the edges that stick out are cut off (see the preview).');
+  if (!$('sName').value) $('sName').value = f.name.replace(/\.(png|jpe?g|gif)$/i, '').replace(/[_-]+/g, ' ');
+  say('sMsg', '');
+}
+const sDrop = $('sDrop');
+sDrop.onclick = () => $('sFile').click();
+sDrop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('sFile').click(); } };
+$('sFile').onchange = e => pickShield(e.target.files[0]);
+sDrop.ondragover = e => { e.preventDefault(); sDrop.classList.add('on'); };
+sDrop.ondragleave = () => sDrop.classList.remove('on');
+sDrop.ondrop = e => { e.preventDefault(); sDrop.classList.remove('on'); pickShield(e.dataTransfer.files[0]); };
+$('sUpload').onclick = async () => {
+  if (!token()) { say('sMsg', 'Add your GitHub key in Settings first.', true); return; }
+  if (!shieldChosen) { say('sMsg', 'Choose a picture first.', true); return; }
+  const btn = $('sUpload'); btn.disabled = true;
+  try {
+    const c = shieldChosen, ext = c.f.name.match(/\.(png|jpe?g|gif)$/i)[0].toLowerCase();
+    const file = c.f.name.replace(/\.(png|jpe?g|gif)$/i, '').replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 40) + '-' + Date.now().toString(36) + ext;
+    const name = $('sName').value.trim() || file.replace(/\.[^.]+$/, '');
+    say('sMsg', 'Uploading ' + name + '…');
+    await gh('shields/' + encodeURIComponent(file), { method: 'PUT', body: JSON.stringify({ message: 'Add shield ' + file, content: toB64(await c.f.arrayBuffer()) }) });
+    await writeShields(d => { d.shields.unshift({ file, name, animated: c.animated, size: c.f.size, added: new Date().toISOString().slice(0, 10) }); }, 'List shield ' + file);
+    say('sMsg', '✔ Published "' + name + '". Players can pick it in Wardrobe → Shield the next time they open the launcher.');
+    shieldChosen = null; $('sPicked').textContent = 'No picture chosen'; $('sName').value = ''; $('sFile').value = ''; $('sPreviewRow').classList.add('hidden');
+    loadShields();
+  } catch (e) { say('sMsg', e.message, true); }
   btn.disabled = false;
 };
 

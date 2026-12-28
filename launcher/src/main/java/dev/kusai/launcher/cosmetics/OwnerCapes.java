@@ -144,7 +144,7 @@ public final class OwnerCapes {
     }
 
     /** Reads every frame (a still picture has one); returns the time between frames in milliseconds. */
-    private static int readFrames(byte[] bytes, List<BufferedImage> out) throws IOException {
+    static int readFrames(byte[] bytes, List<BufferedImage> out) throws IOException {
         try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
             Iterator<ImageReader> it = ImageIO.getImageReaders(in);
             if (!it.hasNext()) throw new IOException("not a picture");

@@ -62,6 +62,7 @@ public class KusaiClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(KusaiClient::onTick);
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
             Cosmetics.load(client);
+            dev.kusai.client.cosmetics.Shields.load(client);
             applyFullbright(client);
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
