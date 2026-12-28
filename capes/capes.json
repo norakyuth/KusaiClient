@@ -1,6 +1,14 @@
 {
   "capes": [
     {
+      "file": "hooked-cape-HD-my7cdyc9.gif",
+      "name": "Ouy jak",
+      "animated": true,
+      "layout": true,
+      "size": 1320834,
+      "added": "2026-12-28"
+    },
+    {
       "file": "Galaxy-Vortex-my7biygk.gif",
       "name": "Galaxy Vortex",
       "animated": true,
