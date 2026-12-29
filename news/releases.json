@@ -50,14 +50,14 @@
     {
      "name": "KusaiClient-Setup.exe",
      "size": 35003782,
-     "downloads": 8,
+     "downloads": 10,
      "url": "https://github.com/norakyuth/KusaiClient/releases/download/v1.0.10/KusaiClient-Setup.exe",
      "updated": "2026-12-28T15:03:37Z"
     },
     {
      "name": "KusaiClient.jar",
      "size": 5692447,
-     "downloads": 1,
+     "downloads": 2,
      "url": "https://github.com/norakyuth/KusaiClient/releases/download/v1.0.10/KusaiClient.jar",
      "updated": "2026-12-28T15:03:38Z"
     }
@@ -106,5 +106,5 @@
    ]
   }
  ],
- "generated": "2026-12-29T11:15:26Z"
+ "generated": "2026-12-29T18:56:54Z"
 }
